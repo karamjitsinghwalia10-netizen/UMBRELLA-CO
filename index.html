@@ -1,1 +1,1927 @@
-https://share.gemini.google/3PJnd83svKQZ
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UMBRELLA.CO — Contemporary Unisex Label</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+    />
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+      body {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        background-color: #F6F5F0;
+        color: #0D0D0D;
+      }
+      .font-serif {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+    </style>
+  </head>
+  <body class="antialiased selection:bg-[#0D0D0D] selection:text-[#F6F5F0]">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useMemo, useCallback } = React;
+
+      // ========================================================================
+      // 1. SUPABASE CLIENT INITIALIZATION
+      // ========================================================================
+      const SUPABASE_URL = 'https://dhqkizvffqbuatqkdoyt.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_WGyPsmN4_wsqmA0Q-DffVw_f-OTThVW';
+
+      const supabase = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY,
+        {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: false
+          },
+          db: { schema: 'public' }
+        }
+      );
+
+      // ========================================================================
+      // 2. BRAND CONSTANTS & HELPERS
+      // ========================================================================
+      const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+      const CORE_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+      const ALL_COLOURS = [
+        'Black',
+        'Off-White',
+        'Stone Beige',
+        'Muted Olive',
+        'Petrol Green',
+        'Muted Lavender'
+      ];
+
+      const COLOUR_HEX_MAP = {
+        Black: '#141414',
+        'Off-White': '#F2EFE9',
+        'Stone Beige': '#D8CFC2',
+        'Muted Olive': '#4A5240',
+        'Petrol Green': '#1E3A3A',
+        'Muted Lavender': '#A89EB2'
+      };
+
+      const OFFICIAL_REGULAR_SIZE_CHART = [
+        { size: 'XS', chest: '36', shoulder: '16', length: '25', sleeve: '7.5' },
+        { size: 'S', chest: '38', shoulder: '17', length: '26', sleeve: '8' },
+        { size: 'M', chest: '40', shoulder: '18', length: '27', sleeve: '8.5' },
+        { size: 'L', chest: '42', shoulder: '19', length: '28', sleeve: '9' },
+        { size: 'XL', chest: '44', shoulder: '20', length: '29', sleeve: '9.5' },
+        { size: 'XXL', chest: '46', shoulder: '21', length: '30', sleeve: '10' }
+      ];
+
+      const ORDER_STATUSES = [
+        'New',
+        'Confirmed',
+        'Awaiting Supplier Processing',
+        'Sent to Supplier',
+        'Processing',
+        'Packed',
+        'Shipped',
+        'Out for Delivery',
+        'Delivered',
+        'Cancelled',
+        'Returned',
+        'Refund Requested',
+        'Refunded'
+      ];
+
+      const PAYMENT_STATUSES = [
+        'PENDING',
+        'PAID',
+        'FAILED',
+        'COD_PENDING',
+        'COD_COLLECTED',
+        'REFUNDED'
+      ];
+
+      const formatINR = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN')}`;
+
+      const slugify = (str) =>
+        String(str || '')
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)/g, '');
+
+      const normalizeImages = (images) => {
+        if (!Array.isArray(images) || images.length === 0) {
+          return [
+            {
+              label: 'Front',
+              alt: 'UMBRELLA.CO Garment',
+              url: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=1000&q=85'
+            }
+          ];
+        }
+        const labels = ['Front', 'Back', 'Close-up Detail'];
+        return images.map((img, idx) =>
+          typeof img === 'string'
+            ? { label: labels[idx] || `View ${idx + 1}`, alt: `Garment view ${idx + 1}`, url: img }
+            : {
+                label: img.label || labels[idx] || `View ${idx + 1}`,
+                alt: img.alt || img.label || `Garment view ${idx + 1}`,
+                url: img.url
+              }
+        );
+      };
+
+      const INITIAL_COLLECTIONS = [
+        {
+          id: 'col-new-arrivals',
+          name: 'New Arrivals',
+          slug: 'new-arrivals',
+          description: 'Latest releases across The Core Collection and The Unwearable Series.',
+          display_order: 1,
+          is_active: true
+        },
+        {
+          id: 'col-core',
+          name: 'Core Collection',
+          slug: 'core-collection',
+          description:
+            'Everyday wardrobe pieces defined by proportion, double bio-washed jersey, and restrained branding.',
+          display_order: 2,
+          is_active: true
+        },
+        {
+          id: 'col-unwearable',
+          name: 'Unwearable Series',
+          slug: 'unwearable-series',
+          description:
+            'Experimental graphic concepts and limited drop releases built on heavyweight 220 GSM canvases.',
+          display_order: 3,
+          is_active: true
+        }
+      ];
+
+      const DEFAULT_SHIPPING_CONFIG = {
+        standardFee: 149,
+        freeShippingThreshold: 2999,
+        codEnabled: true,
+        codMinOrder: 999,
+        codMaxOrder: 15000,
+        codRestrictedPincodes: ''
+      };
+
+      const DEFAULT_SITE_CONTENT = {
+        announcementText: 'Complimentary shipping across India on orders above ₹2,999',
+        announcementActive: true,
+        heroHeadline: 'A different point of view.',
+        heroSubtext:
+          'Contemporary clothing shaped by considered design, individual expression and everyday versatility.',
+        heroCta: 'Explore the collection',
+        heroImage:
+          'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1800&q=85',
+        aboutCopy:
+          'UMBRELLA.CO is an independent contemporary fashion label designed for a unisex audience. We explore the space between understated everyday garments and expressive contemporary visual design.',
+        instagramHandle: '@umbrella.co',
+        supportEmail: 'support@umbrella.co',
+        supportPhone: '+91 98000 00000',
+        businessAddress: 'Studio Address, Pune, Maharashtra, India',
+        shippingPolicy:
+          'Orders are dispatched across India via verified courier partners. Standard delivery takes 4–8 business days depending on destination PIN code.',
+        returnsPolicy:
+          'Unworn garments with original tags intact may be requested for size exchange or return within 7 days of delivery.'
+      };
+
+      function mapSupabaseProduct(row) {
+        const variants = Array.isArray(row.product_variants) ? row.product_variants : [];
+        const stockMap = {};
+        variants.forEach((v) => {
+          stockMap[v.size] = Number(v.stock_quantity || 0);
+        });
+        const primaryColour = variants[0]?.colour || row.colour || 'Black';
+        const colName =
+          row.collection_slug === 'unwearable-series'
+            ? 'Unwearable Series'
+            : row.collection_slug === 'new-arrivals'
+            ? 'New Arrivals'
+            : 'Core Collection';
+
+        return {
+          id: row.id,
+          sku: row.sku,
+          name: row.name,
+          slug: row.slug,
+          description: row.description || '',
+          category: row.category || 'T-Shirts',
+          collection: colName,
+          collection_slug: row.collection_slug || 'core-collection',
+          gender: row.gender || 'Unisex',
+          price: Number(row.price || 0),
+          compare_at_price: row.compare_at_price ? Number(row.compare_at_price) : null,
+          fabric: row.fabric_composition || '100% Combed Cotton',
+          gsm: row.gsm || '220 GSM',
+          washTreatment: row.wash_treatment || 'Double Bio-Washed',
+          printTechnique: row.print_technique || 'High-Density DTF',
+          fit: row.fit || 'Unisex Relaxed / Regular Fit',
+          care:
+            row.care_instructions ||
+            'Machine wash cold inside out. Do not iron directly on print. Line dry in shade.',
+          modelReference: row.model_reference || '',
+          colour: primaryColour,
+          images: normalizeImages(row.images),
+          variants,
+          stock: stockMap,
+          status: row.status || 'published',
+          featured: !!row.featured,
+          isNewArrival: !!row.is_new_arrival,
+          isBestSeller: !!row.is_best_seller,
+          tags: Array.isArray(row.tags) ? row.tags : [],
+          createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now()
+        };
+      }
+
+      async function uploadBlobToSupabaseStorage(blob, path) {
+        const { error } = await supabase.storage.from('product-images').upload(path, blob, {
+          upsert: true,
+          contentType: blob.type || 'image/jpeg'
+        });
+        if (error) throw error;
+        const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+        return data.publicUrl;
+      }
+
+      function EditorialImage({ src, alt, className = '', dark = false }) {
+        const [failed, setFailed] = useState(false);
+        useEffect(() => setFailed(false), [src]);
+        if (!src || failed) {
+          return (
+            <div
+              className={`flex flex-col items-center justify-center p-6 text-center select-none ${
+                dark ? 'bg-[#181818] text-[#F6F5F0]/40' : 'bg-[#EAE6DD] text-[#0D0D0D]/40'
+              } ${className}`}
+            >
+              <span className="font-serif italic text-lg tracking-wide">UMBRELLA.CO</span>
+              <span className="text-[9px] tracking-[0.24em] uppercase mt-2 max-w-[180px] truncate">
+                {alt || 'Editorial Plate'}
+              </span>
+            </div>
+          );
+        }
+        return (
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            onError={() => setFailed(true)}
+            className={className}
+          />
+        );
+      }
+
+      function DropCountdown({ dark = true }) {
+        const [timeLeft, setTimeLeft] = useState({ days: 4, hours: 11, mins: 42, secs: 18 });
+        useEffect(() => {
+          const target = Date.now() + 4 * 86400000 + 11 * 3600000 + 42 * 60000 + 18000;
+          const interval = setInterval(() => {
+            const diff = Math.max(0, target - Date.now());
+            setTimeLeft({
+              days: Math.floor(diff / 86400000),
+              hours: Math.floor((diff % 86400000) / 3600000),
+              mins: Math.floor((diff % 3600000) / 60000),
+              secs: Math.floor((diff % 60000) / 1000)
+            });
+          }, 1000);
+          return () => clearInterval(interval);
+        }, []);
+
+        const units = [
+          { label: 'Days', val: String(timeLeft.days).padStart(2, '0') },
+          { label: 'Hrs', val: String(timeLeft.hours).padStart(2, '0') },
+          { label: 'Min', val: String(timeLeft.mins).padStart(2, '0') },
+          { label: 'Sec', val: String(timeLeft.secs).padStart(2, '0') }
+        ];
+
+        return (
+          <div className="inline-flex items-center gap-4 sm:gap-6">
+            {units.map((u, i) => (
+              <div key={u.label} className="flex items-baseline gap-4 sm:gap-6">
+                <div>
+                  <p className={`font-serif text-2xl sm:text-3xl tracking-tight ${dark ? 'text-[#F6F5F0]' : 'text-[#0D0D0D]'}`}>
+                    {u.val}
+                  </p>
+                  <p className={`text-[9px] tracking-[0.22em] uppercase mt-0.5 ${dark ? 'text-[#F6F5F0]/50' : 'text-[#0D0D0D]/50'}`}>
+                    {u.label}
+                  </p>
+                </div>
+                {i < units.length - 1 && (
+                  <span className={dark ? 'text-[#F6F5F0]/25 text-lg' : 'text-[#0D0D0D]/25 text-lg'}>:</span>
+                )}
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      // ========================================================================
+      // 3. MAIN STOREFRONT & ADMIN OS APPLICATION
+      // ========================================================================
+      function App() {
+        const [authUser, setAuthUser] = useState(null);
+        const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+        const [products, setProducts] = useState([]);
+        const [collectionsList, setCollectionsList] = useState(INITIAL_COLLECTIONS);
+        const [coupons, setCoupons] = useState([]);
+        const [orders, setOrders] = useState([]);
+        const [customersList, setCustomersList] = useState([]);
+        const [shippingConfig, setShippingConfig] = useState(DEFAULT_SHIPPING_CONFIG);
+        const [siteContent, setSiteContent] = useState(DEFAULT_SITE_CONTENT);
+        const [storeSettings, setStoreSettings] = useState({
+          storeName: 'UMBRELLA.CO',
+          currency: 'INR',
+          lowStockThreshold: 5
+        });
+
+        const [cart, setCart] = useState(() => {
+          try {
+            const saved = localStorage.getItem('umbrella_co_bag_v1');
+            return saved ? JSON.parse(saved) : [];
+          } catch {
+            return [];
+          }
+        });
+
+        const [page, setPage] = useState('home');
+        const [shopCollection, setShopCollection] = useState('All');
+        const [selectedProductId, setSelectedProductId] = useState(null);
+        const [legalDocKey, setLegalDocKey] = useState('about');
+        const [latestOrder, setLatestOrder] = useState(null);
+
+        const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+        const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+        const [searchOpen, setSearchOpen] = useState(false);
+        const [searchQuery, setSearchQuery] = useState('');
+        const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+
+        const [couponInput, setCouponInput] = useState('');
+        const [activeCoupon, setActiveCoupon] = useState(null);
+        const [toast, setToast] = useState(null);
+        const [adminTab, setAdminTab] = useState('dashboard');
+
+        const showToast = (message, type = 'info') => setToast({ message, type, id: Date.now() });
+
+        useEffect(() => {
+          if (!toast) return;
+          const t = setTimeout(() => setToast(null), 3800);
+          return () => clearTimeout(t);
+        }, [toast]);
+
+        useEffect(() => {
+          try {
+            localStorage.setItem('umbrella_co_bag_v1', JSON.stringify(cart));
+          } catch {}
+        }, [cart]);
+
+        const checkAdminPrivilege = useCallback(async (sessionUser) => {
+          if (!sessionUser) {
+            setIsAdminAuthenticated(false);
+            return false;
+          }
+          try {
+            const { data: rpcAllowed, error: rpcErr } = await supabase.rpc('is_umbrella_admin');
+            if (!rpcErr && rpcAllowed === true) {
+              setIsAdminAuthenticated(true);
+              return true;
+            }
+            const ok = sessionUser.email?.toLowerCase() === 'karamjitsinghwalia10@gmail.com';
+            setIsAdminAuthenticated(ok);
+            return ok;
+          } catch {
+            const ok = sessionUser.email?.toLowerCase() === 'karamjitsinghwalia10@gmail.com';
+            setIsAdminAuthenticated(ok);
+            return ok;
+          }
+        }, []);
+
+        const refreshStorefrontData = useCallback(async () => {
+          try {
+            const [prodRes, colRes, discRes, cfgRes] = await Promise.all([
+              supabase.from('products').select('*, product_variants(*)').order('created_at', { ascending: false }),
+              supabase.from('collections').select('*').order('display_order', { ascending: true }),
+              supabase.from('discounts').select('*').order('created_at', { ascending: false }),
+              supabase.from('store_config').select('*')
+            ]);
+
+            if (!prodRes.error && Array.isArray(prodRes.data)) {
+              setProducts(prodRes.data.map(mapSupabaseProduct));
+            }
+            if (!colRes.error && Array.isArray(colRes.data) && colRes.data.length > 0) {
+              setCollectionsList(colRes.data);
+            }
+            if (!discRes.error && Array.isArray(discRes.data)) {
+              setCoupons(discRes.data);
+            }
+            if (!cfgRes.error && Array.isArray(cfgRes.data)) {
+              cfgRes.data.forEach((row) => {
+                if (row.key === 'shipping' && row.value) setShippingConfig((p) => ({ ...p, ...row.value }));
+                if (row.key === 'site_content' && row.value) setSiteContent((p) => ({ ...p, ...row.value }));
+                if (row.key === 'general' && row.value) setStoreSettings((p) => ({ ...p, ...row.value }));
+              });
+            }
+          } catch (err) {
+            console.error('Sync error:', err);
+          }
+        }, []);
+
+        const refreshUserScopedData = useCallback(async (sessionUser, isAdmin) => {
+          if (!sessionUser) {
+            setOrders([]);
+            setCustomersList([]);
+            return;
+          }
+          const { data: orderRows } = await supabase
+            .from('orders')
+            .select('*')
+            .order('created_at', { ascending: false });
+          if (Array.isArray(orderRows)) setOrders(orderRows);
+
+          if (isAdmin) {
+            const { data: allCust } = await supabase
+              .from('customers')
+              .select('*')
+              .order('created_at', { ascending: false });
+            if (Array.isArray(allCust)) setCustomersList(allCust);
+          }
+        }, []);
+
+        useEffect(() => {
+          let active = true;
+          (async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!active) return;
+            const u = session?.user || null;
+            setAuthUser(u);
+            const adminOk = await checkAdminPrivilege(u);
+            await refreshStorefrontData();
+            await refreshUserScopedData(u, adminOk);
+          })();
+
+          const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_e, session) => {
+            if (!active) return;
+            const u = session?.user || null;
+            setAuthUser(u);
+            const adminOk = await checkAdminPrivilege(u);
+            await refreshUserScopedData(u, adminOk);
+          });
+
+          return () => {
+            active = false;
+            subscription.unsubscribe();
+          };
+        }, [checkAdminPrivilege, refreshStorefrontData, refreshUserScopedData]);
+
+        const publishedProducts = useMemo(
+          () => products.filter((p) => (p.status || 'published').toLowerCase() === 'published'),
+          [products]
+        );
+
+        const navigateTo = (targetPage, options = {}) => {
+          if (options.collection) setShopCollection(options.collection);
+          if (options.productId) setSelectedProductId(options.productId);
+          if (options.legalKey) setLegalDocKey(options.legalKey);
+          setPage(targetPage);
+          setMobileMenuOpen(false);
+          setSearchOpen(false);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        const addToCart = (product, size, quantity = 1, openDrawer = true) => {
+          if (!size) {
+            showToast('Please select a unisex size before adding to your bag.', 'error');
+            return false;
+          }
+          const available = Number(product.stock?.[size] ?? 0);
+          if (available <= 0) {
+            showToast(`Size ${size} is currently out of stock.`, 'error');
+            return false;
+          }
+          const imgs = normalizeImages(product.images);
+          const variantObj = (product.variants || []).find((v) => v.size === size);
+          const existingIdx = cart.findIndex((i) => i.productId === product.id && i.size === size);
+          let nextCart = [...cart];
+
+          if (existingIdx > -1) {
+            const nextQty = Math.min(available, nextCart[existingIdx].quantity + quantity);
+            if (nextQty === nextCart[existingIdx].quantity) {
+              showToast(`Maximum available stock (${available}) already in bag.`, 'error');
+              return false;
+            }
+            nextCart[existingIdx] = { ...nextCart[existingIdx], quantity: nextQty };
+          } else {
+            nextCart.push({
+              productId: product.id,
+              variantId: variantObj?.id || null,
+              sku: variantObj?.variant_sku || `${product.sku}-${size}`,
+              name: product.name,
+              collection: product.collection || 'Core Collection',
+              price: Number(product.price),
+              colour: product.colour,
+              gsm: product.gsm,
+              size,
+              quantity: Math.min(available, quantity),
+              image: imgs[0]?.url || ''
+            });
+          }
+          setCart(nextCart);
+          showToast(`Added ${product.name} (${size}) to bag.`);
+          if (openDrawer) setCartDrawerOpen(true);
+          return true;
+        };
+
+        const updateCartQty = (index, delta) => {
+          const item = cart[index];
+          if (!item) return;
+          const prod = products.find((p) => p.id === item.productId);
+          const maxStock = Number(prod?.stock?.[item.size] ?? 20);
+          const nextQty = item.quantity + delta;
+          if (nextQty <= 0) {
+            setCart(cart.filter((_, idx) => idx !== index));
+            return;
+          }
+          if (nextQty > maxStock) {
+            showToast(`Only ${maxStock} units available in size ${item.size}.`, 'error');
+            return;
+          }
+          setCart(cart.map((it, idx) => (idx === index ? { ...it, quantity: nextQty } : it)));
+        };
+
+        const removeFromCart = (index) => setCart(cart.filter((_, idx) => idx !== index));
+
+        const cartCount = useMemo(() => cart.reduce((s, i) => s + Number(i.quantity || 0), 0), [cart]);
+        const subtotal = useMemo(() => cart.reduce((s, i) => s + Number(i.price) * Number(i.quantity), 0), [cart]);
+        const discountAmount = useMemo(() => {
+          if (!activeCoupon || subtotal < Number(activeCoupon.min_cart_value || 0)) return 0;
+          if (activeCoupon.type === 'PERCENTAGE') {
+            const raw = Math.round((subtotal * Number(activeCoupon.value)) / 100);
+            return activeCoupon.max_discount ? Math.min(raw, Number(activeCoupon.max_discount)) : raw;
+          }
+          return Math.min(subtotal, Number(activeCoupon.value));
+        }, [activeCoupon, subtotal]);
+        const shippingCost = useMemo(() => {
+          if (subtotal === 0) return 0;
+          return subtotal - discountAmount >= Number(shippingConfig.freeShippingThreshold || 2999)
+            ? 0
+            : Number(shippingConfig.standardFee || 149);
+        }, [subtotal, discountAmount, shippingConfig]);
+        const finalTotal = Math.max(0, subtotal - discountAmount + shippingCost);
+
+        const handleApplyCoupon = (codeOverride) => {
+          const clean = (codeOverride ?? couponInput).trim().toUpperCase();
+          if (!clean) return;
+          const found = coupons.find((c) => c.code?.toUpperCase() === clean && c.is_active !== false);
+          if (!found) {
+            showToast('Invalid or inactive discount code.', 'error');
+            return;
+          }
+          if (subtotal < Number(found.min_cart_value || 0)) {
+            showToast(`Minimum order of ${formatINR(found.min_cart_value)} required.`, 'error');
+            return;
+          }
+          setActiveCoupon(found);
+          setCouponInput(clean);
+          showToast(`Discount code ${clean} applied.`);
+        };
+
+        const selectedProduct = useMemo(
+          () => publishedProducts.find((p) => p.id === selectedProductId) || publishedProducts[0],
+          [publishedProducts, selectedProductId]
+        );
+
+        const isAdminView = page === 'admin';
+        const isUnwearableShop = page === 'shop' && shopCollection === 'Unwearable Series';
+
+        return (
+          <div className="min-h-screen bg-[#F6F5F0] text-[#0D0D0D]">
+            {!isAdminView && siteContent.announcementActive && siteContent.announcementText && (
+              <div className="bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.22em] uppercase text-center py-2 px-4 border-b border-[#F6F5F0]/10">
+                {siteContent.announcementText}
+              </div>
+            )}
+
+            {!isAdminView && (
+              <header
+                className={`sticky top-0 z-40 border-b transition-colors duration-300 ${
+                  isUnwearableShop
+                    ? 'bg-[#0D0D0D]/95 text-[#F6F5F0] border-[#F6F5F0]/10'
+                    : 'bg-[#F6F5F0]/95 text-[#0D0D0D] border-[#0D0D0D]/10'
+                } backdrop-blur-md`}
+              >
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-6 flex-1">
+                    <button onClick={() => setMobileMenuOpen(true)} className="lg:hidden p-2 -ml-2">
+                      ☰
+                    </button>
+                    <nav className="hidden lg:flex items-center gap-7 text-[11px] tracking-[0.2em] uppercase">
+                      <button onClick={() => navigateTo('shop', { collection: 'New Arrivals' })}>New Arrivals</button>
+                      <button onClick={() => navigateTo('shop', { collection: 'Core Collection' })}>Core Collection</button>
+                      <button onClick={() => navigateTo('shop', { collection: 'Unwearable Series' })}>Unwearable Series</button>
+                      <button onClick={() => navigateTo('legal', { legalKey: 'about' })}>About</button>
+                    </nav>
+                  </div>
+
+                  <button
+                    onClick={() => navigateTo('home')}
+                    className="text-sm sm:text-base tracking-[0.34em] uppercase font-medium shrink-0"
+                  >
+                    {storeSettings.storeName || 'UMBRELLA.CO'}
+                  </button>
+
+                  <div className="flex items-center justify-end gap-4 sm:gap-6 flex-1 text-[11px] tracking-[0.18em] uppercase">
+                    <button onClick={() => setSearchOpen(true)}>Search</button>
+                    <button onClick={() => navigateTo('track')}>Track</button>
+                    <button onClick={() => setCartDrawerOpen(true)} className="flex items-center gap-1.5">
+                      <span>Bag</span>
+                      <span
+                        className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] rounded-full ${
+                          isUnwearableShop ? 'bg-[#F6F5F0] text-[#0D0D0D]' : 'bg-[#0D0D0D] text-[#F6F5F0]'
+                        }`}
+                      >
+                        {cartCount}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </header>
+            )}
+
+            {mobileMenuOpen && (
+              <div className="fixed inset-0 z-50 flex">
+                <div className="fixed inset-0 bg-[#0D0D0D]/55" onClick={() => setMobileMenuOpen(false)} />
+                <div className="relative w-80 max-w-[85vw] bg-[#F6F5F0] text-[#0D0D0D] h-full p-6 flex flex-col justify-between z-10">
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between pb-4 border-b border-[#0D0D0D]/10">
+                      <span className="text-xs tracking-[0.3em] uppercase font-medium">UMBRELLA.CO</span>
+                      <button onClick={() => setMobileMenuOpen(false)}>✕</button>
+                    </div>
+                    <div className="flex flex-col gap-4 text-xs tracking-[0.22em] uppercase">
+                      <button onClick={() => navigateTo('shop', { collection: 'New Arrivals' })} className="text-left">New Arrivals</button>
+                      <button onClick={() => navigateTo('shop', { collection: 'Core Collection' })} className="text-left">Core Collection</button>
+                      <button onClick={() => navigateTo('shop', { collection: 'Unwearable Series' })} className="text-left">Unwearable Series</button>
+                      <button onClick={() => navigateTo('shop', { collection: 'All' })} className="text-left">Shop All</button>
+                      <button onClick={() => navigateTo('track')} className="text-left">Track Order</button>
+                      <button onClick={() => { setMobileMenuOpen(false); setSizeGuideOpen(true); }} className="text-left">Size Guide</button>
+                      <button onClick={() => navigateTo('bulk')} className="text-left">Corporate / Bulk</button>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => navigateTo('admin')}
+                    className="text-[10px] tracking-[0.2em] uppercase text-[#0D0D0D]/60 text-left pt-4 border-t border-[#0D0D0D]/10"
+                  >
+                    Owner Admin Dashboard
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {searchOpen && (
+              <div className="fixed inset-0 z-50 bg-[#0D0D0D]/55 flex justify-center items-start pt-20 px-4">
+                <div className="w-full max-w-2xl bg-[#F6F5F0] border border-[#0D0D0D]/15 p-6">
+                  <div className="flex items-center justify-between border-b border-[#0D0D0D]/20 pb-3">
+                    <input
+                      type="text"
+                      autoFocus
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search by garment, SKU, colour or GSM..."
+                      className="w-full bg-transparent text-sm focus:outline-none"
+                    />
+                    <button onClick={() => setSearchOpen(false)}>✕</button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 max-h-80 overflow-y-auto">
+                    {publishedProducts
+                      .filter((p) =>
+                        !searchQuery.trim()
+                          ? true
+                          : p.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            p.sku?.toLowerCase().includes(searchQuery.toLowerCase())
+                      )
+                      .map((p) => (
+                        <button
+                          key={p.id}
+                          onClick={() => navigateTo('product', { productId: p.id })}
+                          className="flex items-center gap-3 p-2 border border-[#0D0D0D]/10 text-left"
+                        >
+                          <img src={normalizeImages(p.images)[0]?.url} alt={p.name} className="w-12 h-16 object-cover bg-[#EAE6DD]" />
+                          <div>
+                            <p className="text-xs font-medium">{p.name}</p>
+                            <p className="text-[11px] text-[#0D0D0D]/60">{formatINR(p.price)}</p>
+                          </div>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {cartDrawerOpen && (
+              <div className="fixed inset-0 z-50 flex justify-end">
+                <div className="fixed inset-0 bg-[#0D0D0D]/50" onClick={() => setCartDrawerOpen(false)} />
+                <div className="relative w-full max-w-md bg-[#F6F5F0] h-full flex flex-col z-10 shadow-2xl">
+                  <div className="px-6 py-5 border-b border-[#0D0D0D]/10 flex items-center justify-between">
+                    <span className="text-xs tracking-[0.24em] uppercase font-medium">Shopping Bag ({cartCount})</span>
+                    <button onClick={() => setCartDrawerOpen(false)}>✕</button>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-6 space-y-5">
+                    {cart.length === 0 ? (
+                      <div className="py-20 text-center space-y-4">
+                        <p className="font-serif text-2xl">Your bag is empty.</p>
+                        <button
+                          onClick={() => {
+                            setCartDrawerOpen(false);
+                            navigateTo('shop', { collection: 'All' });
+                          }}
+                          className="px-6 py-3 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.22em] uppercase"
+                        >
+                          Explore the collection
+                        </button>
+                      </div>
+                    ) : (
+                      cart.map((item, idx) => (
+                        <div key={`${item.productId}-${item.size}`} className="flex gap-4 pb-5 border-b border-[#0D0D0D]/10">
+                          <img src={item.image} alt={item.name} className="w-20 h-26 object-cover bg-[#EAE6DD]" />
+                          <div className="flex-1 flex flex-col justify-between">
+                            <div>
+                              <div className="flex justify-between gap-2">
+                                <p className="text-xs font-medium">{item.name}</p>
+                                <button onClick={() => removeFromCart(idx)} className="text-xs text-[#0D0D0D]/50">✕</button>
+                              </div>
+                              <p className="text-[11px] text-[#0D0D0D]/60 mt-1">{item.colour} · Size {item.size}</p>
+                            </div>
+                            <div className="flex items-center justify-between mt-3">
+                              <div className="inline-flex items-center border border-[#0D0D0D]/20">
+                                <button onClick={() => updateCartQty(idx, -1)} className="px-2.5 py-1">-</button>
+                                <span className="px-2.5 text-xs">{item.quantity}</span>
+                                <button onClick={() => updateCartQty(idx, 1)} className="px-2.5 py-1">+</button>
+                              </div>
+                              <span className="text-xs font-medium">{formatINR(item.price * item.quantity)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  {cart.length > 0 && (
+                    <div className="p-6 border-t border-[#0D0D0D]/10 bg-[#EFECE4]/60 space-y-4">
+                      <div className="flex justify-between text-xs">
+                        <span className="uppercase tracking-wider text-[#0D0D0D]/65">Subtotal</span>
+                        <span className="font-medium text-sm">{formatINR(subtotal)}</span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setCartDrawerOpen(false);
+                          navigateTo('checkout');
+                        }}
+                        className="w-full py-3.5 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.2em] uppercase"
+                      >
+                        Checkout
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {sizeGuideOpen && (
+              <div className="fixed inset-0 z-50 bg-[#0D0D0D]/60 flex items-center justify-center p-4">
+                <div className="bg-[#F6F5F0] max-w-2xl w-full border border-[#0D0D0D]/15 p-6 sm:p-10 space-y-6">
+                  <div className="flex justify-between items-start border-b border-[#0D0D0D]/15 pb-4">
+                    <div>
+                      <p className="text-[10px] tracking-[0.24em] uppercase text-[#0D0D0D]/55">UNISEX REGULAR / RELAXED FIT · INCHES</p>
+                      <h3 className="font-serif text-3xl mt-1">UMBRELLA.CO Size Guide</h3>
+                    </div>
+                    <button onClick={() => setSizeGuideOpen(false)}>✕</button>
+                  </div>
+                  <table className="w-full text-center border-collapse border border-[#0D0D0D]/20 text-xs">
+                    <thead>
+                      <tr className="bg-[#EFECE4] text-[10px] uppercase">
+                        <th className="p-3 border">Size</th>
+                        <th className="p-3 border">Chest</th>
+                        <th className="p-3 border">Shoulder</th>
+                        <th className="p-3 border">Length</th>
+                        <th className="p-3 border">Sleeve</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {OFFICIAL_REGULAR_SIZE_CHART.map((r) => (
+                        <tr key={r.size}>
+                          <td className="p-3 border font-semibold">{r.size}</td>
+                          <td className="p-3 border">{r.chest}"</td>
+                          <td className="p-3 border">{r.shoulder}"</td>
+                          <td className="p-3 border">{r.length}"</td>
+                          <td className="p-3 border">{r.sleeve}"</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            <main>
+              {page === 'home' && <HomePage products={publishedProducts} siteContent={siteContent} navigateTo={navigateTo} showToast={showToast} />}
+              {page === 'shop' && (
+                <ShopPage
+                  products={publishedProducts}
+                  collectionsList={collectionsList}
+                  activeCollection={shopCollection}
+                  setActiveCollection={setShopCollection}
+                  navigateTo={navigateTo}
+                />
+              )}
+              {page === 'product' && (
+                <ProductDetailPage
+                  product={selectedProduct}
+                  allProducts={publishedProducts}
+                  shippingConfig={shippingConfig}
+                  addToCart={addToCart}
+                  navigateTo={navigateTo}
+                  onOpenSizeGuide={() => setSizeGuideOpen(true)}
+                />
+              )}
+              {page === 'checkout' && (
+                <CheckoutPage
+                  cart={cart}
+                  products={products}
+                  authUser={authUser}
+                  shippingConfig={shippingConfig}
+                  subtotal={subtotal}
+                  discountAmount={discountAmount}
+                  shippingCost={shippingCost}
+                  finalTotal={finalTotal}
+                  activeCoupon={activeCoupon}
+                  couponInput={couponInput}
+                  setCouponInput={setCouponInput}
+                  handleApplyCoupon={handleApplyCoupon}
+                  setActiveCoupon={setActiveCoupon}
+                  onOrderCreated={async (order) => {
+                    setLatestOrder(order);
+                    if (order.payment_status !== 'FAILED') {
+                      setCart([]);
+                      setActiveCoupon(null);
+                    }
+                    await refreshStorefrontData();
+                    await refreshUserScopedData(authUser, isAdminAuthenticated);
+                    navigateTo('confirmation');
+                  }}
+                  showToast={showToast}
+                  navigateTo={navigateTo}
+                />
+              )}
+              {page === 'confirmation' && <OrderConfirmationPage order={latestOrder} navigateTo={navigateTo} />}
+              {page === 'track' && <TrackOrderPage />}
+              {page === 'bulk' && <BulkEnquiryPage showToast={showToast} />}
+              {page === 'legal' && (
+                <LegalSupportPage
+                  docKey={legalDocKey}
+                  setDocKey={setLegalDocKey}
+                  siteContent={siteContent}
+                  onOpenSizeGuide={() => setSizeGuideOpen(true)}
+                  navigateTo={navigateTo}
+                />
+              )}
+              {page === 'admin' && (
+                <AdminOperatingSystem
+                  authUser={authUser}
+                  isAdminAuthenticated={isAdminAuthenticated}
+                  activeTab={adminTab}
+                  setActiveTab={setAdminTab}
+                  products={products}
+                  collectionsList={collectionsList}
+                  orders={orders}
+                  customersList={customersList}
+                  coupons={coupons}
+                  shippingConfig={shippingConfig}
+                  siteContent={siteContent}
+                  storeSettings={storeSettings}
+                  onRefreshAll={async () => {
+                    await refreshStorefrontData();
+                    await refreshUserScopedData(authUser, isAdminAuthenticated);
+                  }}
+                  onReverifyAdmin={async (u) => {
+                    const ok = await checkAdminPrivilege(u || authUser);
+                    if (ok) await refreshUserScopedData(u || authUser, true);
+                    return ok;
+                  }}
+                  showToast={showToast}
+                  onExit={() => navigateTo('home')}
+                />
+              )}
+            </main>
+
+            {!isAdminView && (
+              <footer className="bg-[#0D0D0D] text-[#F6F5F0] border-t border-[#F6F5F0]/10">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-16">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#F6F5F0]/12">
+                    <div className="md:col-span-5 space-y-3">
+                      <p className="text-sm tracking-[0.34em] uppercase font-medium">UMBRELLA.CO</p>
+                      <p className="text-xs text-[#F6F5F0]/60 max-w-xs leading-relaxed">
+                        An independent contemporary fashion label exploring understated everyday form and expressive visual design.
+                      </p>
+                    </div>
+                    <div className="md:col-span-3 space-y-2 text-xs text-[#F6F5F0]/75">
+                      <p className="text-[10px] tracking-[0.24em] uppercase text-[#F6F5F0]/45">Shop</p>
+                      <button onClick={() => navigateTo('shop', { collection: 'New Arrivals' })} className="block">New Arrivals</button>
+                      <button onClick={() => navigateTo('shop', { collection: 'Core Collection' })} className="block">Core Collection</button>
+                      <button onClick={() => navigateTo('shop', { collection: 'Unwearable Series' })} className="block">Unwearable Series</button>
+                    </div>
+                    <div className="md:col-span-4 space-y-2 text-xs text-[#F6F5F0]/75">
+                      <p className="text-[10px] tracking-[0.24em] uppercase text-[#F6F5F0]/45">Client Care</p>
+                      <button onClick={() => setSizeGuideOpen(true)} className="block">Size Guide</button>
+                      <button onClick={() => navigateTo('track')} className="block">Track Order</button>
+                      <button onClick={() => navigateTo('bulk')} className="block">Corporate & Bulk Orders</button>
+                      <button onClick={() => navigateTo('legal', { legalKey: 'contact' })} className="block">Contact & Policies</button>
+                    </div>
+                  </div>
+                  <div className="pt-8 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#F6F5F0]/45">
+                    <p>© {new Date().getFullYear()} UMBRELLA.CO. All rights reserved. India.</p>
+                    <button
+                      onClick={() => navigateTo('admin')}
+                      className="text-[10px] tracking-[0.2em] uppercase hover:text-[#F6F5F0]"
+                    >
+                      Owner Admin Dashboard
+                    </button>
+                  </div>
+                </div>
+              </footer>
+            )}
+
+            {toast && (
+              <div className="fixed bottom-6 right-6 z-50 max-w-sm bg-[#0D0D0D] text-[#F6F5F0] border border-[#F6F5F0]/15 px-5 py-3.5 shadow-2xl flex items-center gap-3 text-xs">
+                <span className={`w-2 h-2 rounded-full ${toast.type === 'error' ? 'bg-[#C96B6B]' : 'bg-[#A89EB2]'}`} />
+                <span>{toast.message}</span>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      // ========================================================================
+      // HOMEPAGE & SHOP COMPONENTS
+      // ========================================================================
+      function HomePage({ products, siteContent, navigateTo, showToast }) {
+        const [email, setEmail] = useState('');
+        const coreProducts = products.filter((p) => p.collection === 'Core Collection' || p.collection_slug === 'core-collection').slice(0, 4);
+        const unwearableProducts = products.filter((p) => p.collection === 'Unwearable Series' || p.collection_slug === 'unwearable-series').slice(0, 3);
+        const showcase = coreProducts.length > 0 ? coreProducts : products.slice(0, 4);
+
+        return (
+          <div>
+            <section className="relative min-h-[82vh] bg-[#0D0D0D] text-[#F6F5F0] flex items-end overflow-hidden">
+              <div className="absolute inset-0">
+                <EditorialImage src={siteContent.heroImage} alt="UMBRELLA.CO Campaign" dark className="w-full h-full object-cover opacity-55" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0D] via-[#0D0D0D]/35 to-transparent" />
+              </div>
+              <div className="relative z-10 max-w-[1440px] mx-auto w-full px-4 sm:px-8 pb-20 pt-32">
+                <div className="max-w-2xl space-y-6">
+                  <p className="text-[10px] tracking-[0.3em] uppercase text-[#D8CFC2]">UMBRELLA.CO · Contemporary Unisex Label</p>
+                  <h1 className="font-serif text-5xl sm:text-7xl font-light leading-[0.98]">{siteContent.heroHeadline}</h1>
+                  <p className="text-sm sm:text-base text-[#F6F5F0]/80 leading-relaxed max-w-lg font-light">{siteContent.heroSubtext}</p>
+                  <button
+                    onClick={() => navigateTo('shop', { collection: 'All' })}
+                    className="px-8 py-4 bg-[#F6F5F0] text-[#0D0D0D] text-[11px] tracking-[0.22em] uppercase hover:bg-[#D8CFC2] transition"
+                  >
+                    {siteContent.heroCta} →
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-8 py-20">
+              <div className="flex flex-wrap items-end justify-between gap-4 mb-12">
+                <div>
+                  <p className="text-[10px] tracking-[0.26em] uppercase text-[#0D0D0D]/50">Featured Releases</p>
+                  <h2 className="font-serif text-4xl sm:text-5xl font-light mt-1">The pieces you come back to.</h2>
+                </div>
+                <button
+                  onClick={() => navigateTo('shop', { collection: 'All' })}
+                  className="text-[11px] tracking-[0.22em] uppercase border-b border-[#0D0D0D] pb-1.5"
+                >
+                  View All Pieces →
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                {showcase.map((p) => (
+                  <ProductCard key={p.id} product={p} onClick={() => navigateTo('product', { productId: p.id })} />
+                ))}
+              </div>
+            </section>
+
+            {unwearableProducts.length > 0 && (
+              <section className="bg-[#0D0D0D] text-[#F6F5F0] py-24">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-12">
+                  <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[#F6F5F0]/12 pb-10">
+                    <div className="space-y-3">
+                      <p className="text-[10px] tracking-[0.28em] uppercase text-[#A89EB2]">The Unwearable Series · Limited Release</p>
+                      <h2 className="font-serif text-4xl sm:text-6xl font-light">For the ones who see it differently.</h2>
+                    </div>
+                    <DropCountdown dark />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {unwearableProducts.map((p) => (
+                      <ProductCard key={p.id} product={p} dark onClick={() => navigateTo('product', { productId: p.id })} />
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-8 py-20">
+              <div className="max-w-xl space-y-4">
+                <p className="text-[10px] tracking-[0.26em] uppercase text-[#0D0D0D]/50">Dispatch & Community</p>
+                <h2 className="font-serif text-4xl font-light">Stay under the radar. Never out of perspective.</h2>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!email.includes('@')) return;
+                    await supabase.from('newsletter_subscribers').upsert({ email: email.trim().toLowerCase() }, { onConflict: 'email' });
+                    setEmail('');
+                    showToast('Subscribed to UMBRELLA.CO dispatches.');
+                  }}
+                  className="flex gap-3 pt-2"
+                >
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email address"
+                    className="flex-1 bg-transparent border-b border-[#0D0D0D]/35 py-3 text-xs focus:outline-none"
+                  />
+                  <button type="submit" className="px-7 py-3 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.22em] uppercase">
+                    Subscribe
+                  </button>
+                </form>
+              </div>
+            </section>
+          </div>
+        );
+      }
+
+      function ProductCard({ product, onClick, dark = false }) {
+        const imgs = normalizeImages(product.images);
+        const totalStock = Object.values(product.stock || {}).reduce((s, v) => s + Number(v || 0), 0);
+        return (
+          <button onClick={onClick} className="group text-left w-full block">
+            <div className={`relative aspect-[3/4] overflow-hidden mb-4 ${dark ? 'bg-[#181818]' : 'bg-[#EAE6DD]'}`}>
+              <EditorialImage src={imgs[0]?.url} alt={product.name} dark={dark} className="w-full h-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+              {totalStock <= 0 && (
+                <span className="absolute top-3 left-3 px-2.5 py-1 text-[9px] tracking-[0.2em] uppercase bg-[#0D0D0D] text-[#F6F5F0]">
+                  Sold Out
+                </span>
+              )}
+            </div>
+            <div className="flex justify-between gap-2">
+              <h3 className={`text-xs sm:text-sm ${dark ? 'text-[#F6F5F0]' : 'text-[#0D0D0D]'}`}>{product.name}</h3>
+              <span className={`text-xs sm:text-sm ${dark ? 'text-[#F6F5F0]' : 'text-[#0D0D0D]'}`}>{formatINR(product.price)}</span>
+            </div>
+            <p className={`text-[11px] mt-1 ${dark ? 'text-[#F6F5F0]/55' : 'text-[#0D0D0D]/55'}`}>
+              {product.colour} · {product.gsm}
+            </p>
+          </button>
+        );
+      }
+
+      function ShopPage({ products, collectionsList, activeCollection, setActiveCollection, navigateTo }) {
+        const isUnwearable = activeCollection === 'Unwearable Series';
+        const filtered = products.filter((p) => {
+          if (activeCollection === 'All') return true;
+          if (activeCollection === 'New Arrivals') return p.isNewArrival || p.collection_slug === 'new-arrivals';
+          return p.collection === activeCollection || p.collection_slug === slugify(activeCollection);
+        });
+
+        return (
+          <div className={`min-h-screen ${isUnwearable ? 'bg-[#0D0D0D] text-[#F6F5F0]' : 'bg-[#F6F5F0] text-[#0D0D0D]'}`}>
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-14 space-y-8">
+              <h1 className="font-serif text-4xl sm:text-6xl font-light">
+                {activeCollection === 'All' ? 'All Pieces' : activeCollection}
+              </h1>
+              <div className="flex flex-wrap gap-2.5">
+                {['All', ...collectionsList.map((c) => c.name)].map((col) => (
+                  <button
+                    key={col}
+                    onClick={() => setActiveCollection(col)}
+                    className={`px-4 py-2 text-[10px] tracking-[0.2em] uppercase border ${
+                      activeCollection === col
+                        ? isUnwearable
+                          ? 'bg-[#F6F5F0] text-[#0D0D0D]'
+                          : 'bg-[#0D0D0D] text-[#F6F5F0]'
+                        : 'border-current/25'
+                    }`}
+                  >
+                    {col}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pt-6">
+                {filtered.map((p) => (
+                  <ProductCard key={p.id} product={p} dark={isUnwearable} onClick={() => navigateTo('product', { productId: p.id })} />
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      function ProductDetailPage({ product, allProducts, addToCart, navigateTo, onOpenSizeGuide }) {
+        const images = useMemo(() => normalizeImages(product?.images), [product]);
+        const [activeImgIdx, setActiveImgIdx] = useState(0);
+        const [selectedSize, setSelectedSize] = useState('');
+        const [quantity, setQuantity] = useState(1);
+
+        useEffect(() => {
+          setActiveImgIdx(0);
+          setSelectedSize('');
+          setQuantity(1);
+        }, [product?.id]);
+
+        if (!product) return null;
+        const selectedSizeStock = selectedSize ? Number(product.stock?.[selectedSize] || 0) : 0;
+
+        return (
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-10 space-y-16">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="aspect-[3/4] bg-[#EAE6DD] overflow-hidden">
+                  <EditorialImage src={images[activeImgIdx]?.url} alt={product.name} className="w-full h-full object-cover" />
+                </div>
+                {images.length > 1 && (
+                  <div className="grid grid-cols-3 gap-4">
+                    {images.map((img, i) => (
+                      <button key={i} onClick={() => setActiveImgIdx(i)} className={`border ${activeImgIdx === i ? 'border-[#0D0D0D]' : 'border-transparent opacity-65'}`}>
+                        <EditorialImage src={img.url} alt={img.label} className="aspect-[3/4] w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-5 space-y-6">
+                <div className="border-b border-[#0D0D0D]/12 pb-5">
+                  <p className="text-[10px] tracking-[0.26em] uppercase text-[#0D0D0D]/55">{product.collection} · {product.gsm}</p>
+                  <h1 className="font-serif text-4xl font-light mt-1">{product.name}</h1>
+                  <p className="text-lg font-medium mt-2">{formatINR(product.price)}</p>
+                </div>
+
+                <p className="text-xs sm:text-sm text-[#0D0D0D]/75 leading-relaxed">{product.description}</p>
+
+                <div className="space-y-3">
+                  <div className="flex justify-between text-[10px] tracking-[0.2em] uppercase">
+                    <span>Unisex Size {selectedSize ? `— ${selectedSize}` : ''}</span>
+                    <button onClick={onOpenSizeGuide} className="underline">Size Guide</button>
+                  </div>
+                  <div className="grid grid-cols-6 gap-2">
+                    {ALL_SIZES.map((sz) => {
+                      const qty = Number(product.stock?.[sz] || 0);
+                      return (
+                        <button
+                          key={sz}
+                          disabled={qty <= 0}
+                          onClick={() => { setSelectedSize(sz); setQuantity(1); }}
+                          className={`py-3 text-xs border ${
+                            qty <= 0
+                              ? 'border-[#0D0D0D]/10 text-[#0D0D0D]/30 line-through'
+                              : selectedSize === sz
+                              ? 'bg-[#0D0D0D] text-[#F6F5F0]'
+                              : 'border-[#0D0D0D]/25'
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedSize && <p className="text-[11px] text-[#0D0D0D]/60">{selectedSizeStock} units available</p>}
+                </div>
+
+                <div className="flex gap-3">
+                  <div className="inline-flex items-center border border-[#0D0D0D]/25">
+                    <button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="px-3.5 py-3.5">-</button>
+                    <span className="px-4 text-xs">{quantity}</span>
+                    <button onClick={() => setQuantity((q) => Math.min(selectedSizeStock || 1, q + 1))} className="px-3.5 py-3.5">+</button>
+                  </div>
+                  <button
+                    onClick={() => addToCart(product, selectedSize, quantity, true)}
+                    className="flex-1 py-4 bg-[#0D0D0D] text-[#F6F5F0] text-[11px] tracking-[0.22em] uppercase"
+                  >
+                    Add to Bag
+                  </button>
+                </div>
+
+                <button
+                  onClick={() => { if (addToCart(product, selectedSize, quantity, false)) navigateTo('checkout'); }}
+                  className="w-full py-3.5 border border-[#0D0D0D] text-[11px] tracking-[0.22em] uppercase"
+                >
+                  Buy Now
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      function CheckoutPage({
+        cart,
+        products,
+        authUser,
+        subtotal,
+        discountAmount,
+        shippingCost,
+        finalTotal,
+        activeCoupon,
+        couponInput,
+        setCouponInput,
+        handleApplyCoupon,
+        onOrderCreated,
+        showToast
+      }) {
+        const [form, setForm] = useState({
+          fullName: '',
+          phone: '',
+          email: '',
+          address: '',
+          city: '',
+          state: 'Maharashtra',
+          pincode: ''
+        });
+        const [paymentMethod, setPaymentMethod] = useState('COD');
+        const [isSubmitting, setIsSubmitting] = useState(false);
+
+        const handlePlaceOrder = async (e) => {
+          e.preventDefault();
+          if (isSubmitting) return;
+          setIsSubmitting(true);
+          try {
+            const orderNumber = `UMB-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+            const lineItems = cart.map((item) => {
+              const prod = products.find((p) => p.id === item.productId);
+              const variant = (prod?.variants || []).find((v) => v.size === item.size);
+              return {
+                variant_id: variant?.id || item.variantId,
+                product_id: prod?.id || item.productId,
+                sku: item.sku,
+                name: item.name,
+                colour: item.colour,
+                size: item.size,
+                quantity: Number(item.quantity),
+                price: Number(item.price),
+                image: item.image
+              };
+            });
+
+            const { data: rpcResult, error } = await supabase.rpc('place_storefront_order', {
+              p_order_number: orderNumber,
+              p_auth_user_id: authUser?.id || null,
+              p_customer_name: form.fullName.trim(),
+              p_customer_email: form.email.trim().toLowerCase(),
+              p_customer_phone: form.phone.trim(),
+              p_shipping_address: {
+                address: form.address.trim(),
+                city: form.city.trim(),
+                state: form.state.trim(),
+                pincode: form.pincode.trim(),
+                country: 'India'
+              },
+              p_items: lineItems,
+              p_subtotal: subtotal,
+              p_discount_code: activeCoupon?.code || '',
+              p_discount_amount: discountAmount,
+              p_shipping_amount: shippingCost,
+              p_total_amount: finalTotal,
+              p_payment_method: paymentMethod,
+              p_payment_status: paymentMethod === 'COD' ? 'COD_PENDING' : 'PAID',
+              p_razorpay_order_id: paymentMethod === 'COD' ? 'COD-INDIA' : `pay_test_${Date.now()}`,
+              p_razorpay_payment_id: paymentMethod === 'COD' ? '' : `pay_test_${Date.now()}`
+            });
+            if (error) throw error;
+
+            await supabase.from('customers').insert({
+              auth_user_id: authUser?.id || null,
+              full_name: form.fullName.trim(),
+              email: form.email.trim().toLowerCase(),
+              phone: form.phone.trim(),
+              addresses: [form],
+              total_orders: 1,
+              total_spent: finalTotal
+            });
+
+            onOrderCreated({
+              id: rpcResult?.id,
+              order_number: orderNumber,
+              payment_status: paymentMethod === 'COD' ? 'COD_PENDING' : 'PAID',
+              fulfilment_status: 'Awaiting Supplier Processing',
+              total_amount: finalTotal
+            });
+          } catch (err) {
+            showToast(err.message || 'Unable to place order.', 'error');
+          } finally {
+            setIsSubmitting(false);
+          }
+        };
+
+        return (
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-12">
+            <h1 className="font-serif text-4xl font-light mb-8">Checkout</h1>
+            <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+              <div className="lg:col-span-7 space-y-4">
+                <input type="text" required placeholder="Full Name *" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="w-full bg-transparent border border-[#0D0D0D]/20 px-3.5 py-3 text-xs" />
+                <div className="grid grid-cols-2 gap-4">
+                  <input type="tel" required placeholder="Mobile Number *" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="bg-transparent border border-[#0D0D0D]/20 px-3.5 py-3 text-xs" />
+                  <input type="email" required placeholder="Email Address *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="bg-transparent border border-[#0D0D0D]/20 px-3.5 py-3 text-xs" />
+                </div>
+                <textarea rows={2} required placeholder="Full Delivery Address *" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full bg-transparent border border-[#0D0D0D]/20 px-3.5 py-3 text-xs" />
+                <div className="grid grid-cols-3 gap-4">
+                  <input type="text" required placeholder="City *" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="bg-transparent border border-[#0D0D0D]/20 px-3.5 py-3 text-xs" />
+                  <input type="text" required placeholder="State *" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="bg-transparent border border-[#0D0D0D]/20 px-3.5 py-3 text-xs" />
+                  <input type="text" required maxLength={6} placeholder="PIN Code *" value={form.pincode} onChange={(e) => setForm({ ...form, pincode: e.target.value })} className="bg-transparent border border-[#0D0D0D]/20 px-3.5 py-3 text-xs" />
+                </div>
+
+                <div className="space-y-3 pt-4">
+                  <label className="block p-4 border border-[#0D0D0D]/25 text-xs">
+                    <input type="radio" checked={paymentMethod === 'COD'} onChange={() => setPaymentMethod('COD')} className="mr-2" />
+                    Cash on Delivery (COD)
+                  </label>
+                  <label className="block p-4 border border-[#0D0D0D]/25 text-xs">
+                    <input type="radio" checked={paymentMethod === 'RAZORPAY'} onChange={() => setPaymentMethod('RAZORPAY')} className="mr-2" />
+                    Razorpay Test Mode (UPI / Cards)
+                  </label>
+                </div>
+
+                <button type="submit" disabled={isSubmitting} className="w-full py-4 bg-[#0D0D0D] text-[#F6F5F0] text-[11px] tracking-[0.22em] uppercase">
+                  {isSubmitting ? 'Processing...' : `Place Order · ${formatINR(finalTotal)}`}
+                </button>
+              </div>
+
+              <div className="lg:col-span-5 bg-[#EFECE4]/70 border border-[#0D0D0D]/10 p-6 space-y-4 h-fit text-xs">
+                <h2 className="uppercase tracking-widest font-medium">Summary</h2>
+                {cart.map((it, idx) => (
+                  <div key={idx} className="flex justify-between">
+                    <span>{it.name} ({it.size}) × {it.quantity}</span>
+                    <span>{formatINR(it.price * it.quantity)}</span>
+                  </div>
+                ))}
+                <div className="flex gap-2 pt-3 border-t border-[#0D0D0D]/10">
+                  <input type="text" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Coupon code" className="flex-1 bg-[#F6F5F0] border border-[#0D0D0D]/20 px-3 py-2 uppercase" />
+                  <button type="button" onClick={() => handleApplyCoupon()} className="px-4 py-2 bg-[#0D0D0D] text-[#F6F5F0] uppercase text-[10px]">Apply</button>
+                </div>
+                <div className="pt-3 border-t border-[#0D0D0D]/15 flex justify-between text-sm font-medium">
+                  <span>Total</span>
+                  <span>{formatINR(finalTotal)}</span>
+                </div>
+              </div>
+            </form>
+          </div>
+        );
+      }
+
+      function OrderConfirmationPage({ order, navigateTo }) {
+        if (!order) return null;
+        return (
+          <div className="max-w-2xl mx-auto px-4 py-20">
+            <div className="border border-[#0D0D0D]/15 p-8 space-y-5">
+              <p className="text-[10px] tracking-[0.24em] uppercase text-[#1E3A3A]">Order Confirmed</p>
+              <h1 className="font-serif text-4xl font-light">Thank you for your order.</h1>
+              <p className="text-xs">Order Reference: <strong>{order.order_number}</strong> · Total: <strong>{formatINR(order.total_amount)}</strong></p>
+              <div className="flex gap-4 pt-2">
+                <button onClick={() => navigateTo('track')} className="px-6 py-3 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.2em] uppercase">Track Order</button>
+                <button onClick={() => navigateTo('shop', { collection: 'All' })} className="px-6 py-3 border border-[#0D0D0D] text-[10px] tracking-[0.2em] uppercase">Continue Shopping</button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      function TrackOrderPage() {
+        const [orderNum, setOrderNum] = useState('');
+        const [contact, setContact] = useState('');
+        const [foundOrder, setFoundOrder] = useState(null);
+        const [searched, setSearched] = useState(false);
+
+        const handleLookup = async (e) => {
+          e.preventDefault();
+          const { data } = await supabase.rpc('lookup_guest_order', {
+            p_order_number: orderNum.trim(),
+            p_contact: contact.trim()
+          });
+          setFoundOrder(Array.isArray(data) && data.length > 0 ? data[0] : null);
+          setSearched(true);
+        };
+
+        return (
+          <div className="max-w-3xl mx-auto px-4 py-16 space-y-8">
+            <h1 className="font-serif text-4xl font-light">Track Your Order</h1>
+            <form onSubmit={handleLookup} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <input type="text" required value={orderNum} onChange={(e) => setOrderNum(e.target.value)} placeholder="Order ID (UMB-2026-XXXXXX)" className="sm:col-span-5 bg-transparent border border-[#0D0D0D]/25 px-4 py-3 text-xs uppercase" />
+              <input type="text" required value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Email or Phone" className="sm:col-span-5 bg-transparent border border-[#0D0D0D]/25 px-4 py-3 text-xs" />
+              <button type="submit" className="sm:col-span-2 py-3 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] uppercase">Track</button>
+            </form>
+            {foundOrder ? (
+              <div className="border border-[#0D0D0D]/15 p-6 space-y-3 text-xs">
+                <p className="text-sm font-medium">{foundOrder.order_number} — {foundOrder.fulfilment_status}</p>
+                <p>Payment: {foundOrder.payment_status} · Total: {formatINR(foundOrder.total_amount)}</p>
+                {foundOrder.tracking_number && <p>Tracking: {foundOrder.courier_partner} ({foundOrder.tracking_number})</p>}
+              </div>
+            ) : searched ? (
+              <p className="text-xs text-[#0D0D0D]/60">No order matched those details.</p>
+            ) : null}
+          </div>
+        );
+      }
+
+      function BulkEnquiryPage({ showToast }) {
+        const [form, setForm] = useState({ company_name: '', contact_person: '', email: '', phone: '', estimated_quantity: '50–150 units', product_requirements: '' });
+        return (
+          <div className="max-w-3xl mx-auto px-4 py-16 space-y-6">
+            <h1 className="font-serif text-4xl font-light">Corporate & Bulk Enquiries</h1>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await supabase.from('bulk_enquiries').insert(form);
+                showToast('Bulk enquiry submitted.');
+              }}
+              className="space-y-4"
+            >
+              <input type="text" required placeholder="Company Name *" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} className="w-full bg-transparent border border-[#0D0D0D]/25 px-3.5 py-3 text-xs" />
+              <input type="text" required placeholder="Contact Person *" value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} className="w-full bg-transparent border border-[#0D0D0D]/25 px-3.5 py-3 text-xs" />
+              <input type="email" required placeholder="Email *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full bg-transparent border border-[#0D0D0D]/25 px-3.5 py-3 text-xs" />
+              <input type="tel" required placeholder="Phone *" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full bg-transparent border border-[#0D0D0D]/25 px-3.5 py-3 text-xs" />
+              <textarea rows={3} placeholder="Requirements" value={form.product_requirements} onChange={(e) => setForm({ ...form, product_requirements: e.target.value })} className="w-full bg-transparent border border-[#0D0D0D]/25 px-3.5 py-3 text-xs" />
+              <button type="submit" className="px-8 py-4 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.22em] uppercase">Submit Enquiry</button>
+            </form>
+          </div>
+        );
+      }
+
+      function LegalSupportPage({ docKey, setDocKey, siteContent }) {
+        const docs = {
+          about: { title: 'About UMBRELLA.CO', text: siteContent.aboutCopy },
+          contact: { title: 'Contact & Policies', text: `Email: ${siteContent.supportEmail}\nPhone: ${siteContent.supportPhone}\nAddress: ${siteContent.businessAddress}\n\nShipping: ${siteContent.shippingPolicy}\n\nReturns: ${siteContent.returnsPolicy}` }
+        };
+        const current = docs[docKey] || docs.about;
+        return (
+          <div className="max-w-4xl mx-auto px-4 py-16 space-y-6">
+            <div className="flex gap-4 text-xs">
+              <button onClick={() => setDocKey('about')} className="underline">About</button>
+              <button onClick={() => setDocKey('contact')} className="underline">Contact & Policies</button>
+            </div>
+            <h1 className="font-serif text-4xl font-light">{current.title}</h1>
+            <p className="text-sm text-[#0D0D0D]/80 whitespace-pre-line leading-relaxed">{current.text}</p>
+          </div>
+        );
+      }
+
+      // ========================================================================
+      // OWNER ADMIN OPERATING SYSTEM (SUPABASE AUTH + RLS)
+      // ========================================================================
+      function AdminOperatingSystem({
+        authUser,
+        isAdminAuthenticated,
+        activeTab,
+        setActiveTab,
+        products,
+        collectionsList,
+        orders,
+        customersList,
+        coupons,
+        siteContent,
+        onRefreshAll,
+        onReverifyAdmin,
+        showToast,
+        onExit
+      }) {
+        const [adminEmail, setAdminEmail] = useState('karamjitsinghwalia10@gmail.com');
+        const [adminPassword, setAdminPassword] = useState('');
+        const [authLoading, setAuthLoading] = useState(false);
+        const [editingProduct, setEditingProduct] = useState(null);
+
+        if (!isAdminAuthenticated) {
+          return (
+            <div className="min-h-screen bg-[#0D0D0D] text-[#F6F5F0] flex items-center justify-center p-4">
+              <div className="max-w-sm w-full border border-[#F6F5F0]/15 p-8 space-y-6 bg-[#141414]">
+                <h1 className="font-serif text-3xl font-light">UMBRELLA.CO OS</h1>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setAuthLoading(true);
+                    try {
+                      const { data, error } = await supabase.auth.signInWithPassword({
+                        email: adminEmail.trim(),
+                        password: adminPassword
+                      });
+                      if (error) throw error;
+                      setAdminPassword('');
+                      await onReverifyAdmin(data?.user);
+                    } catch (err) {
+                      showToast(err.message || 'Sign-in failed.', 'error');
+                    } finally {
+                      setAuthLoading(false);
+                    }
+                  }}
+                  className="space-y-4"
+                >
+                  <input type="email" required value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} className="w-full bg-[#0D0D0D] border border-[#F6F5F0]/25 px-3.5 py-3 text-xs" />
+                  <input type="password" required value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} placeholder="Password" className="w-full bg-[#0D0D0D] border border-[#F6F5F0]/25 px-3.5 py-3 text-xs" />
+                  <button type="submit" disabled={authLoading} className="w-full py-3.5 bg-[#F6F5F0] text-[#0D0D0D] text-[10px] tracking-[0.22em] uppercase">
+                    {authLoading ? 'Verifying...' : 'Sign In to Admin OS'}
+                  </button>
+                </form>
+                <button onClick={onExit} className="w-full text-center text-[10px] uppercase text-[#F6F5F0]/50">Return to Storefront</button>
+              </div>
+            </div>
+          );
+        }
+
+        const tabs = [
+          { id: 'dashboard', label: '1. Dashboard' },
+          { id: 'products', label: '2. Products' },
+          { id: 'add_product', label: '3. Add / Edit Product' },
+          { id: 'inventory', label: '4. Inventory' },
+          { id: 'orders', label: '5. Orders' },
+          { id: 'customers', label: '6. Customers' },
+          { id: 'discounts', label: '7. Discounts' },
+          { id: 'cms', label: '8. Website Content' }
+        ];
+
+        return (
+          <div className="min-h-screen bg-[#F6F5F0] text-[#0D0D0D] flex flex-col lg:flex-row">
+            <aside className="lg:w-64 bg-[#0D0D0D] text-[#F6F5F0] shrink-0 p-5 flex flex-col justify-between">
+              <div className="space-y-6">
+                <div>
+                  <p className="text-xs tracking-[0.28em] uppercase font-medium">UMBRELLA.CO</p>
+                  <p className="text-[10px] text-[#A89EB2] mt-1">{authUser?.email}</p>
+                </div>
+                <nav className="flex lg:flex-col gap-1 overflow-x-auto">
+                  {tabs.map((t) => (
+                    <button
+                      key={t.id}
+                      onClick={() => { if (t.id !== 'add_product') setEditingProduct(null); setActiveTab(t.id); }}
+                      className={`px-3 py-2 text-[11px] text-left whitespace-nowrap ${
+                        activeTab === t.id ? 'bg-[#F6F5F0] text-[#0D0D0D] font-medium' : 'text-[#F6F5F0]/70'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+              <div className="pt-4 border-t border-[#F6F5F0]/12 space-y-2">
+                <button onClick={onExit} className="w-full py-2 border border-[#F6F5F0]/30 text-[10px] uppercase">View Storefront</button>
+                <button onClick={() => supabase.auth.signOut()} className="w-full py-1 text-[10px] uppercase text-[#F6F5F0]/50">Sign Out</button>
+              </div>
+            </aside>
+
+            <div className="flex-1 p-6 sm:p-10 max-w-6xl space-y-8">
+              {activeTab === 'dashboard' && (
+                <div className="space-y-6">
+                  <h1 className="font-serif text-4xl font-light">Dashboard</h1>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-[#EFECE4] p-5 border border-[#0D0D0D]/12">
+                      <p className="text-[9px] uppercase tracking-widest text-[#0D0D0D]/55">Net Sales</p>
+                      <p className="font-serif text-3xl mt-2">{formatINR(orders.reduce((s, o) => s + Number(o.total_amount || 0), 0))}</p>
+                    </div>
+                    <div className="bg-[#EFECE4] p-5 border border-[#0D0D0D]/12">
+                      <p className="text-[9px] uppercase tracking-widest text-[#0D0D0D]/55">Orders</p>
+                      <p className="font-serif text-3xl mt-2">{orders.length}</p>
+                    </div>
+                    <div className="bg-[#EFECE4] p-5 border border-[#0D0D0D]/12">
+                      <p className="text-[9px] uppercase tracking-widest text-[#0D0D0D]/55">Products</p>
+                      <p className="font-serif text-3xl mt-2">{products.length}</p>
+                    </div>
+                    <div className="bg-[#EFECE4] p-5 border border-[#0D0D0D]/12">
+                      <p className="text-[9px] uppercase tracking-widest text-[#0D0D0D]/55">Customers</p>
+                      <p className="font-serif text-3xl mt-2">{customersList.length}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'products' && (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h1 className="font-serif text-4xl font-light">Products ({products.length})</h1>
+                    <button onClick={() => { setEditingProduct(null); setActiveTab('add_product'); }} className="px-4 py-2.5 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] uppercase">+ Add Product</button>
+                  </div>
+                  {products.map((p) => (
+                    <div key={p.id} className="border border-[#0D0D0D]/15 p-4 flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <img src={normalizeImages(p.images)[0]?.url} alt={p.name} className="w-12 h-16 object-cover bg-[#EAE6DD]" />
+                        <div>
+                          <p className="text-xs font-semibold">{p.name} ({p.sku})</p>
+                          <p className="text-[11px] text-[#0D0D0D]/60">{p.collection} · {p.colour} · {formatINR(p.price)}</p>
+                        </div>
+                      </div>
+                      <button onClick={() => { setEditingProduct(p); setActiveTab('add_product'); }} className="px-3 py-1.5 border border-[#0D0D0D]/25 text-xs">Edit</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === 'add_product' && (
+                <AdminProductEditor
+                  editingProduct={editingProduct}
+                  collectionsList={collectionsList}
+                  onDone={async () => {
+                    setEditingProduct(null);
+                    await onRefreshAll();
+                    setActiveTab('products');
+                  }}
+                  showToast={showToast}
+                />
+              )}
+
+              {activeTab === 'inventory' && (
+                <div className="space-y-4">
+                  <h1 className="font-serif text-4xl font-light">Inventory</h1>
+                  {products.map((p) => (
+                    <div key={p.id} className="border border-[#0D0D0D]/15 p-4 space-y-3">
+                      <p className="text-xs font-semibold">{p.name} ({p.sku})</p>
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        {ALL_SIZES.map((sz) => (
+                          <div key={sz} className="border p-2 text-xs flex justify-between items-center">
+                            <span>{sz}</span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={p.stock?.[sz] ?? 0}
+                              onChange={async (e) => {
+                                const val = Math.max(0, Number(e.target.value));
+                                await supabase.from('product_variants').upsert(
+                                  {
+                                    product_id: p.id,
+                                    variant_sku: `${p.sku}-${p.colour.slice(0, 3).toUpperCase()}-${sz}`,
+                                    colour: p.colour,
+                                    colour_hex: COLOUR_HEX_MAP[p.colour] || '#0D0D0D',
+                                    size: sz,
+                                    stock_quantity: val
+                                  },
+                                  { onConflict: 'variant_sku' }
+                                );
+                                await onRefreshAll();
+                                showToast(`Updated ${p.name} (${sz}) to ${val}.`);
+                              }}
+                              className="w-14 border px-1.5 py-1 text-right"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === 'orders' && (
+                <div className="space-y-4">
+                  <h1 className="font-serif text-4xl font-light">Orders ({orders.length})</h1>
+                  {orders.map((o) => (
+                    <div key={o.id} className="border border-[#0D0D0D]/20 p-5 space-y-3 text-xs">
+                      <div className="flex flex-wrap justify-between gap-2 border-b pb-3">
+                        <strong>{o.order_number} · {o.customer_name} ({o.customer_phone})</strong>
+                        <div className="flex gap-2">
+                          <select
+                            value={o.fulfilment_status}
+                            onChange={async (e) => {
+                              await supabase.from('orders').update({ fulfilment_status: e.target.value }).eq('id', o.id);
+                              await onRefreshAll();
+                              showToast('Order status updated.');
+                            }}
+                            className="border px-2 py-1"
+                          >
+                            {ORDER_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
+                          </select>
+                          <select
+                            value={o.payment_status}
+                            onChange={async (e) => {
+                              await supabase.from('orders').update({ payment_status: e.target.value }).eq('id', o.id);
+                              await onRefreshAll();
+                            }}
+                            className="border px-2 py-1"
+                          >
+                            {PAYMENT_STATUSES.map((ps) => <option key={ps} value={ps}>{ps}</option>)}
+                          </select>
+                        </div>
+                      </div>
+                      <p>{o.shipping_address?.address}, {o.shipping_address?.city} — {o.shipping_address?.pincode}</p>
+                      <p>Total: <strong>{formatINR(o.total_amount)}</strong></p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === 'customers' && (
+                <div className="space-y-4">
+                  <h1 className="font-serif text-4xl font-light">Customers ({customersList.length})</h1>
+                  {customersList.map((c) => (
+                    <div key={c.id} className="border p-4 text-xs flex justify-between">
+                      <span><strong>{c.full_name}</strong> · {c.email} · {c.phone}</span>
+                      <span>{formatINR(c.total_spent)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === 'discounts' && (
+                <AdminDiscountsSection coupons={coupons} onRefresh={onRefreshAll} showToast={showToast} />
+              )}
+
+              {activeTab === 'cms' && (
+                <AdminCmsSection siteContent={siteContent} onRefresh={onRefreshAll} showToast={showToast} />
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      function AdminProductEditor({ editingProduct, collectionsList, onDone, showToast }) {
+        const [form, setForm] = useState({
+          sku: editingProduct?.sku || `UMB-CORE-${Math.floor(100 + Math.random() * 900)}`,
+          name: editingProduct?.name || '',
+          slug: editingProduct?.slug || '',
+          description: editingProduct?.description || '',
+          collection_slug: editingProduct?.collection_slug || 'core-collection',
+          price: editingProduct?.price || 1699,
+          gsm: editingProduct?.gsm || '220 GSM',
+          colour: editingProduct?.colour || 'Black',
+          status: editingProduct?.status || 'published',
+          stock: editingProduct?.stock || { XS: 0, S: 5, M: 10, L: 10, XL: 5, XXL: 3 },
+          images: normalizeImages(editingProduct?.images)
+        });
+        const [uploading, setUploading] = useState(false);
+
+        const handleUpload = async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          setUploading(true);
+          try {
+            const uploaded = [];
+            for (let i = 0; i < files.length; i++) {
+              const url = await uploadBlobToSupabaseStorage(files[i], `${form.sku}/${Date.now()}-${files[i].name}`);
+              uploaded.push({ label: i === 0 ? 'Front' : `View ${i + 1}`, alt: form.name, url });
+            }
+            setForm((p) => ({ ...p, images: [...p.images, ...uploaded] }));
+            showToast('Uploaded to Supabase Storage.');
+          } catch (err) {
+            showToast(err.message || 'Upload failed.', 'error');
+          } finally {
+            setUploading(false);
+          }
+        };
+
+        const handleSave = async (e) => {
+          e.preventDefault();
+          const cleanSku = form.sku.trim().toUpperCase();
+          const { data: savedProd, error } = await supabase
+            .from('products')
+            .upsert(
+              {
+                sku: cleanSku,
+                name: form.name.trim(),
+                slug: form.slug.trim() || slugify(form.name),
+                description: form.description,
+                collection_slug: form.collection_slug,
+                price: Number(form.price),
+                gsm: form.gsm,
+                images: form.images,
+                status: form.status,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: 'sku' }
+            )
+            .select()
+            .single();
+
+          if (error) {
+            showToast(error.message, 'error');
+            return;
+          }
+
+          await supabase.from('product_variants').upsert(
+            ALL_SIZES.map((sz) => ({
+              product_id: savedProd.id,
+              variant_sku: `${cleanSku}-${form.colour.slice(0, 3).toUpperCase()}-${sz}`,
+              colour: form.colour,
+              colour_hex: COLOUR_HEX_MAP[form.colour] || '#0D0D0D',
+              size: sz,
+              stock_quantity: Number(form.stock[sz] || 0)
+            })),
+            { onConflict: 'variant_sku' }
+          );
+
+          showToast('Saved to Supabase PostgreSQL!');
+          onDone();
+        };
+
+        return (
+          <form onSubmit={handleSave} className="space-y-4 max-w-2xl">
+            <h1 className="font-serif text-4xl font-light">{editingProduct ? 'Edit Product' : 'Add New Product'}</h1>
+            <div className="grid grid-cols-2 gap-4">
+              <input type="text" required placeholder="SKU *" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} className="border p-2.5 text-xs" />
+              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="border p-2.5 text-xs">
+                <option value="published">published</option>
+                <option value="draft">draft</option>
+              </select>
+            </div>
+            <input type="text" required placeholder="Product Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, slug: slugify(e.target.value) })} className="w-full border p-2.5 text-xs" />
+            <div className="grid grid-cols-3 gap-4">
+              <select value={form.collection_slug} onChange={(e) => setForm({ ...form, collection_slug: e.target.value })} className="border p-2.5 text-xs">
+                {collectionsList.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              </select>
+              <select value={form.colour} onChange={(e) => setForm({ ...form, colour: e.target.value })} className="border p-2.5 text-xs">
+                {ALL_COLOURS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <input type="number" required placeholder="Price ₹" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="border p-2.5 text-xs" />
+            </div>
+            <textarea rows={2} placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full border p-2.5 text-xs" />
+            <div className="grid grid-cols-6 gap-2">
+              {ALL_SIZES.map((sz) => (
+                <div key={sz} className="border p-2 text-center text-xs">
+                  <span className="block font-semibold">{sz}</span>
+                  <input type="number" min={0} value={form.stock[sz] ?? 0} onChange={(e) => setForm({ ...form, stock: { ...form.stock, [sz]: Number(e.target.value) } })} className="w-full border text-center mt-1" />
+                </div>
+              ))}
+            </div>
+            <label className="block border border-dashed p-4 text-center text-xs cursor-pointer">
+              {uploading ? 'Uploading...' : 'Upload Product Photos (JPG / PNG / WebP)'}
+              <input type="file" multiple accept="image/*" onChange={handleUpload} className="hidden" />
+            </label>
+            <button type="submit" className="w-full py-3.5 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.2em] uppercase">
+              Save Product
+            </button>
+          </form>
+        );
+      }
+
+      function AdminDiscountsSection({ coupons, onRefresh, showToast }) {
+        const [code, setCode] = useState('');
+        const [value, setValue] = useState(10);
+        return (
+          <div className="space-y-4 max-w-xl">
+            <h1 className="font-serif text-4xl font-light">Discounts</h1>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await supabase.from('discounts').upsert({ code: code.toUpperCase(), type: 'PERCENTAGE', value: Number(value), min_cart_value: 999, is_active: true }, { onConflict: 'code' });
+                setCode('');
+                await onRefresh();
+                showToast('Coupon saved.');
+              }}
+              className="flex gap-2"
+            >
+              <input type="text" required placeholder="CODE" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="border px-3 py-2 text-xs uppercase" />
+              <input type="number" required value={value} onChange={(e) => setValue(e.target.value)} className="border px-3 py-2 text-xs w-20" />
+              <button type="submit" className="px-4 py-2 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] uppercase">Add % Off</button>
+            </form>
+            {coupons.map((c) => (
+              <div key={c.id} className="border p-3 text-xs flex justify-between">
+                <span><strong>{c.code}</strong> ({c.value}% Off)</span>
+                <button onClick={async () => { await supabase.from('discounts').delete().eq('id', c.id); await onRefresh(); }} className="text-[#9B2C2C] underline">Delete</button>
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      function AdminCmsSection({ siteContent, onRefresh, showToast }) {
+        const [form, setForm] = useState(siteContent);
+        useEffect(() => setForm(siteContent), [siteContent]);
+        return (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await supabase.from('store_config').upsert({ key: 'site_content', value: form, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+              await onRefresh();
+              showToast('Website content published.');
+            }}
+            className="space-y-4 max-w-2xl text-xs"
+          >
+            <h1 className="font-serif text-4xl font-light">Website Content</h1>
+            <input type="text" value={form.heroHeadline} onChange={(e) => setForm({ ...form, heroHeadline: e.target.value })} placeholder="Hero Headline" className="w-full border p-2.5" />
+            <input type="text" value={form.heroImage} onChange={(e) => setForm({ ...form, heroImage: e.target.value })} placeholder="Hero Image URL" className="w-full border p-2.5" />
+            <input type="text" value={form.supportEmail} onChange={(e) => setForm({ ...form, supportEmail: e.target.value })} placeholder="Support Email" className="w-full border p-2.5" />
+            <input type="text" value={form.supportPhone} onChange={(e) => setForm({ ...form, supportPhone: e.target.value })} placeholder="Support Phone" className="w-full border p-2.5" />
+            <textarea rows={2} value={form.returnsPolicy} onChange={(e) => setForm({ ...form, returnsPolicy: e.target.value })} placeholder="Returns Policy" className="w-full border p-2.5" />
+            <button type="submit" className="px-6 py-3 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.2em] uppercase">Publish Website Content</button>
+          </form>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
