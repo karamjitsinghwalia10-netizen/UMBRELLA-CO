@@ -1898,7 +1898,27 @@
 
       function AdminCmsSection({ siteContent, onRefresh, showToast }) {
         const [form, setForm] = useState(siteContent);
+        const [uploadingHero, setUploadingHero] = useState(false);
         useEffect(() => setForm(siteContent), [siteContent]);
+
+        const handleHeroUpload = async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          setUploadingHero(true);
+          try {
+            const url = await uploadBlobToSupabaseStorage(
+              file,
+              `hero-banners/${Date.now()}-${file.name}`
+            );
+            setForm((prev) => ({ ...prev, heroImage: url }));
+            showToast('Hero image uploaded! Click "Publish Website Content" to make it live.');
+          } catch (err) {
+            showToast(err.message || 'Image upload failed.', 'error');
+          } finally {
+            setUploadingHero(false);
+          }
+        };
+
         return (
           <form
             onSubmit={async (e) => {
@@ -1910,11 +1930,39 @@
             className="space-y-4 max-w-2xl text-xs"
           >
             <h1 className="font-serif text-4xl font-light">Website Content</h1>
-            <input type="text" value={form.heroHeadline} onChange={(e) => setForm({ ...form, heroHeadline: e.target.value })} placeholder="Hero Headline" className="w-full border p-2.5" />
-            <input type="text" value={form.heroImage} onChange={(e) => setForm({ ...form, heroImage: e.target.value })} placeholder="Hero Image URL" className="w-full border p-2.5" />
-            <input type="text" value={form.supportEmail} onChange={(e) => setForm({ ...form, supportEmail: e.target.value })} placeholder="Support Email" className="w-full border p-2.5" />
-            <input type="text" value={form.supportPhone} onChange={(e) => setForm({ ...form, supportPhone: e.target.value })} placeholder="Support Phone" className="w-full border p-2.5" />
-            <textarea rows={2} value={form.returnsPolicy} onChange={(e) => setForm({ ...form, returnsPolicy: e.target.value })} placeholder="Returns Policy" className="w-full border p-2.5" />
+            <div>
+              <label className="block text-[10px] uppercase tracking-wider text-[#0D0D0D]/60 mb-1">Hero Headline</label>
+              <input type="text" value={form.heroHeadline} onChange={(e) => setForm({ ...form, heroHeadline: e.target.value })} placeholder="Hero Headline" className="w-full border p-2.5" />
+            </div>
+
+            <div className="border border-[#0D0D0D]/15 bg-[#EFECE4]/50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-[10px] uppercase tracking-wider font-medium">Hero Campaign Image</label>
+                <label className="px-4 py-2 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.18em] uppercase cursor-pointer hover:opacity-85">
+                  {uploadingHero ? 'Uploading...' : 'Upload Image from Computer'}
+                  <input type="file" accept="image/*" onChange={handleHeroUpload} className="hidden" />
+                </label>
+              </div>
+              {form.heroImage && (
+                <div className="aspect-[16/7] w-full bg-[#0D0D0D] overflow-hidden">
+                  <EditorialImage src={form.heroImage} alt="Hero Preview" dark className="w-full h-full object-cover" />
+                </div>
+              )}
+              <input type="text" value={form.heroImage} onChange={(e) => setForm({ ...form, heroImage: e.target.value })} placeholder="Or paste Hero Image URL" className="w-full bg-[#F6F5F0] border p-2.5" />
+            </div>
+
+            <div>
+              <label className="block text-[10px] uppercase tracking-wider text-[#0D0D0D]/60 mb-1">Support Email</label>
+              <input type="text" value={form.supportEmail} onChange={(e) => setForm({ ...form, supportEmail: e.target.value })} placeholder="Support Email" className="w-full border p-2.5" />
+            </div>
+            <div>
+              <label className="block text-[10px] uppercase tracking-wider text-[#0D0D0D]/60 mb-1">Support Phone</label>
+              <input type="text" value={form.supportPhone} onChange={(e) => setForm({ ...form, supportPhone: e.target.value })} placeholder="Support Phone" className="w-full border p-2.5" />
+            </div>
+            <div>
+              <label className="block text-[10px] uppercase tracking-wider text-[#0D0D0D]/60 mb-1">Returns Policy</label>
+              <textarea rows={2} value={form.returnsPolicy} onChange={(e) => setForm({ ...form, returnsPolicy: e.target.value })} placeholder="Returns Policy" className="w-full border p-2.5" />
+            </div>
             <button type="submit" className="px-6 py-3 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.2em] uppercase">Publish Website Content</button>
           </form>
         );
