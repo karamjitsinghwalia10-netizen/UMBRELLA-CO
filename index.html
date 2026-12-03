@@ -80,6 +80,7 @@
       const CORE_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
       const ALL_COLOURS = [
         'Black',
+        'White',
         'Off-White',
         'Stone Beige',
         'Muted Olive',
@@ -89,6 +90,7 @@
 
       const COLOUR_HEX_MAP = {
         Black: '#141414',
+        White: '#FFFFFF',
         'Off-White': '#F2EFE9',
         'Stone Beige': '#D8CFC2',
         'Muted Olive': '#4A5240',
@@ -2171,6 +2173,15 @@
               .single();
 
             if (prodErr) throw prodErr;
+
+            // Remove old colour variants if product colour was changed during edit
+            if (editingProduct?.id) {
+              await supabase
+                .from('product_variants')
+                .delete()
+                .eq('product_id', savedProd.id)
+                .neq('colour', form.colour);
+            }
 
             const variants = ALL_SIZES.map((sz) => ({
               product_id: savedProd.id,
