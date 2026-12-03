@@ -669,6 +669,9 @@
                   <div className="flex items-center justify-end gap-4 sm:gap-6 flex-1 text-[11px] tracking-[0.18em] uppercase">
                     <button onClick={() => setSearchOpen(true)}>Search</button>
                     <button onClick={() => navigateTo('track')}>Track</button>
+                    <button onClick={() => navigateTo('account')} className="hidden sm:inline-block">
+                      {authUser ? 'Account' : 'Sign In'}
+                    </button>
                     <button onClick={() => setCartDrawerOpen(true)} className="flex items-center gap-1.5">
                       <span>Bag</span>
                       <span
@@ -698,6 +701,9 @@
                       <button onClick={() => navigateTo('shop', { collection: 'Core Collection' })} className="text-left">Core Collection</button>
                       <button onClick={() => navigateTo('shop', { collection: 'Unwearable Series' })} className="text-left">Unwearable Series</button>
                       <button onClick={() => navigateTo('shop', { collection: 'All' })} className="text-left">Shop All</button>
+                      <button onClick={() => navigateTo('account')} className="text-left">
+                        {authUser ? 'My Account & Orders' : 'Customer Sign In / Register'}
+                      </button>
                       <button onClick={() => navigateTo('track')} className="text-left">Track Order</button>
                       <button onClick={() => { setMobileMenuOpen(false); setSizeGuideOpen(true); }} className="text-left">Size Guide</button>
                       <button onClick={() => navigateTo('bulk')} className="text-left">Corporate / Bulk</button>
@@ -909,6 +915,15 @@
                 />
               )}
               {page === 'confirmation' && <OrderConfirmationPage order={latestOrder} navigateTo={navigateTo} />}
+              {page === 'account' && (
+                <CustomerAccountPage
+                  authUser={authUser}
+                  orders={orders}
+                  onRefreshOrders={() => refreshUserScopedData(authUser, isAdminAuthenticated)}
+                  showToast={showToast}
+                  navigateTo={navigateTo}
+                />
+              )}
               {page === 'track' && <TrackOrderPage />}
               {page === 'bulk' && <BulkEnquiryPage showToast={showToast} />}
               {page === 'legal' && (
@@ -1292,12 +1307,13 @@
         setCouponInput,
         handleApplyCoupon,
         onOrderCreated,
-        showToast
+        showToast,
+        navigateTo
       }) {
         const [form, setForm] = useState({
-          fullName: '',
-          phone: '',
-          email: '',
+          fullName: authUser?.user_metadata?.full_name || '',
+          phone: authUser?.user_metadata?.phone || '',
+          email: authUser?.email || '',
           address: '',
           city: '',
           state: 'Maharashtra',
@@ -1305,6 +1321,36 @@
         });
         const [paymentMethod, setPaymentMethod] = useState('RAZORPAY');
         const [isSubmitting, setIsSubmitting] = useState(false);
+
+        useEffect(() => {
+          if (!authUser) return;
+          setForm((prev) => ({
+            ...prev,
+            fullName: prev.fullName || authUser.user_metadata?.full_name || '',
+            phone: prev.phone || authUser.user_metadata?.phone || '',
+            email: prev.email || authUser.email || ''
+          }));
+          (async () => {
+            const { data } = await supabase
+              .from('customers')
+              .select('*')
+              .eq('auth_user_id', authUser.id)
+              .maybeSingle();
+            if (data) {
+              const savedAddr = Array.isArray(data.addresses) && data.addresses[0] ? data.addresses[0] : {};
+              setForm((prev) => ({
+                ...prev,
+                fullName: prev.fullName || data.full_name || '',
+                phone: prev.phone || data.phone || '',
+                email: prev.email || data.email || authUser.email || '',
+                address: prev.address || savedAddr.address || '',
+                city: prev.city || savedAddr.city || '',
+                state: prev.state || savedAddr.state || 'Maharashtra',
+                pincode: prev.pincode || savedAddr.pincode || ''
+              }));
+            }
+          })();
+        }, [authUser]);
 
         // Save confirmed COD or Razorpay order into Supabase PostgreSQL
         const recordOrderInSupabase = async ({ payStatus, razorpayOrderId, razorpayPaymentId }) => {
@@ -1438,7 +1484,22 @@
 
         return (
           <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-12">
-            <h1 className="font-serif text-4xl font-light mb-8">Checkout</h1>
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+              <h1 className="font-serif text-4xl font-light">Checkout</h1>
+              {!authUser ? (
+                <button
+                  type="button"
+                  onClick={() => navigateTo('account')}
+                  className="text-[10px] tracking-[0.2em] uppercase underline"
+                >
+                  Have an account? Sign in for live order alerts
+                </button>
+              ) : (
+                <span className="text-[11px] text-[#1E3A3A]">
+                  Signed in as <strong>{authUser.email}</strong> · Live SMS & email updates active
+                </span>
+              )}
+            </div>
             <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-12">
               <div className="lg:col-span-7 space-y-4">
                 <input type="text" required placeholder="Full Name *" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="w-full bg-transparent border border-[#0D0D0D]/20 px-3.5 py-3 text-xs" />
@@ -1499,10 +1560,276 @@
               <p className="text-[10px] tracking-[0.24em] uppercase text-[#1E3A3A]">Order Confirmed</p>
               <h1 className="font-serif text-4xl font-light">Thank you for your order.</h1>
               <p className="text-xs">Order Reference: <strong>{order.order_number}</strong> · Total: <strong>{formatINR(order.total_amount)}</strong></p>
-              <div className="flex gap-4 pt-2">
-                <button onClick={() => navigateTo('track')} className="px-6 py-3 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.2em] uppercase">Track Order</button>
-                <button onClick={() => navigateTo('shop', { collection: 'All' })} className="px-6 py-3 border border-[#0D0D0D] text-[10px] tracking-[0.2em] uppercase">Continue Shopping</button>
+              <p className="text-xs text-[#0D0D0D]/65">Live dispatch & courier tracking updates will be sent to your registered email and mobile number.</p>
+              <div className="flex flex-wrap gap-4 pt-2">
+                <button onClick={() => navigateTo('account')} className="px-6 py-3 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.2em] uppercase">View in My Account</button>
+                <button onClick={() => navigateTo('track')} className="px-6 py-3 border border-[#0D0D0D] text-[10px] tracking-[0.2em] uppercase">Track Order</button>
               </div>
+            </div>
+          </div>
+        );
+      }
+
+      function CustomerAccountPage({ authUser, orders, onRefreshOrders, showToast, navigateTo }) {
+        const [mode, setMode] = useState('login');
+        const [fullName, setFullName] = useState('');
+        const [phone, setPhone] = useState('');
+        const [email, setEmail] = useState('');
+        const [password, setPassword] = useState('');
+        const [loading, setLoading] = useState(false);
+        const [profile, setProfile] = useState(null);
+
+        useEffect(() => {
+          if (!authUser) {
+            setProfile(null);
+            return;
+          }
+          (async () => {
+            const { data } = await supabase
+              .from('customers')
+              .select('*')
+              .eq('auth_user_id', authUser.id)
+              .maybeSingle();
+            setProfile(data || null);
+          })();
+        }, [authUser]);
+
+        const handleAuth = async (e) => {
+          e.preventDefault();
+          setLoading(true);
+          try {
+            if (mode === 'register') {
+              const cleanPhone = phone.replace(/\D/g, '');
+              if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+                throw new Error('Please enter a valid 10-digit Indian mobile number for live SMS/WhatsApp order updates.');
+              }
+              const { data, error } = await supabase.auth.signUp({
+                email: email.trim().toLowerCase(),
+                password,
+                options: {
+                  data: {
+                    full_name: fullName.trim(),
+                    phone: cleanPhone
+                  }
+                }
+              });
+              if (error) throw error;
+              if (data?.user) {
+                await supabase.from('customers').upsert(
+                  {
+                    auth_user_id: data.user.id,
+                    full_name: fullName.trim(),
+                    email: email.trim().toLowerCase(),
+                    phone: cleanPhone,
+                    addresses: []
+                  },
+                  { onConflict: 'auth_user_id' }
+                );
+              }
+              showToast('Account created! You are now signed in for live order updates.');
+            } else if (mode === 'reset') {
+              const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
+              if (error) throw error;
+              showToast('Password reset link sent to your email.');
+              setMode('login');
+            } else {
+              const { error } = await supabase.auth.signInWithPassword({
+                email: email.trim().toLowerCase(),
+                password
+              });
+              if (error) throw error;
+              showToast('Welcome back to UMBRELLA.CO.');
+            }
+          } catch (err) {
+            showToast(err.message || 'Authentication failed.', 'error');
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        if (!authUser) {
+          return (
+            <div className="max-w-md mx-auto px-4 py-16 sm:py-24">
+              <div className="border border-[#0D0D0D]/15 bg-[#EFECE4]/60 p-8 space-y-6">
+                <div className="space-y-1.5">
+                  <p className="text-[10px] tracking-[0.26em] uppercase text-[#0D0D0D]/55">Client Portal</p>
+                  <h1 className="font-serif text-4xl font-light">
+                    {mode === 'register' ? 'Create Account' : mode === 'reset' ? 'Reset Password' : 'Customer Sign In'}
+                  </h1>
+                  <p className="text-xs text-[#0D0D0D]/65 leading-relaxed">
+                    Sign in or register with your email and mobile number to receive live order confirmations, dispatch alerts, and courier tracking.
+                  </p>
+                </div>
+
+                <div className="flex gap-5 border-b border-[#0D0D0D]/15 pb-3 text-[10px] tracking-[0.2em] uppercase">
+                  <button
+                    type="button"
+                    onClick={() => setMode('login')}
+                    className={mode === 'login' ? 'font-semibold underline underline-offset-4' : 'text-[#0D0D0D]/50'}
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode('register')}
+                    className={mode === 'register' ? 'font-semibold underline underline-offset-4' : 'text-[#0D0D0D]/50'}
+                  >
+                    Register
+                  </button>
+                </div>
+
+                <form onSubmit={handleAuth} className="space-y-4 text-xs">
+                  {mode === 'register' && (
+                    <>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Full Name *"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        className="w-full bg-[#F6F5F0] border border-[#0D0D0D]/20 px-3.5 py-3"
+                      />
+                      <input
+                        type="tel"
+                        required
+                        maxLength={10}
+                        placeholder="10-Digit Mobile Number (for live order alerts) *"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                        className="w-full bg-[#F6F5F0] border border-[#0D0D0D]/20 px-3.5 py-3"
+                      />
+                    </>
+                  )}
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email Address *"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full bg-[#F6F5F0] border border-[#0D0D0D]/20 px-3.5 py-3"
+                  />
+                  {mode !== 'reset' && (
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      placeholder="Password (min 6 characters) *"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full bg-[#F6F5F0] border border-[#0D0D0D]/20 px-3.5 py-3"
+                    />
+                  )}
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full py-3.5 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.22em] uppercase"
+                  >
+                    {loading ? 'Please wait...' : mode === 'register' ? 'Create Account' : mode === 'reset' ? 'Send Reset Email' : 'Sign In'}
+                  </button>
+                </form>
+
+                {mode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={() => setMode('reset')}
+                    className="text-[11px] text-[#0D0D0D]/60 underline"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        const displayName = profile?.full_name || authUser.user_metadata?.full_name || 'UMBRELLA.CO Client';
+        const displayPhone = profile?.phone || authUser.user_metadata?.phone || 'Not linked';
+
+        return (
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-14 space-y-10">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#0D0D0D]/12 pb-6">
+              <div>
+                <p className="text-[10px] tracking-[0.26em] uppercase text-[#1E3A3A]">Live Order & Alert Portal</p>
+                <h1 className="font-serif text-4xl font-light mt-1">{displayName}</h1>
+                <p className="text-xs text-[#0D0D0D]/65 mt-1">
+                  Email: <strong>{authUser.email}</strong> · Mobile: <strong>{displayPhone}</strong>
+                </p>
+              </div>
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={onRefreshOrders}
+                  className="px-4 py-2 border border-[#0D0D0D]/25 text-[10px] tracking-[0.2em] uppercase"
+                >
+                  Refresh Live Status
+                </button>
+                <button
+                  onClick={async () => {
+                    await supabase.auth.signOut();
+                    showToast('Signed out.');
+                    navigateTo('home');
+                  }}
+                  className="text-[10px] tracking-[0.2em] uppercase underline"
+                >
+                  Sign Out
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h2 className="text-xs tracking-[0.22em] uppercase font-medium">
+                Your Live Orders ({orders.length})
+              </h2>
+              {orders.length === 0 ? (
+                <div className="border border-[#0D0D0D]/15 p-10 text-center space-y-4">
+                  <p className="font-serif text-2xl">No orders linked to this account yet.</p>
+                  <button
+                    onClick={() => navigateTo('shop', { collection: 'All' })}
+                    className="px-6 py-3 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.2em] uppercase"
+                  >
+                    Explore Collection
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {orders.map((o) => (
+                    <div key={o.id} className="border border-[#0D0D0D]/15 bg-[#EFECE4]/40 p-6 space-y-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#0D0D0D]/10">
+                        <div>
+                          <span className="font-semibold text-sm">{o.order_number}</span>
+                          <span className="text-[#0D0D0D]/55 ml-3">
+                            {new Date(o.created_at).toLocaleDateString('en-IN')}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="px-3 py-1 bg-[#0D0D0D] text-[#F6F5F0] text-[10px] tracking-[0.18em] uppercase">
+                            {o.fulfilment_status}
+                          </span>
+                          <span className="px-2.5 py-1 border border-[#0D0D0D]/25 text-[10px] uppercase">
+                            {o.payment_status}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        {(o.items || []).map((it, idx) => (
+                          <div key={idx} className="flex justify-between">
+                            <span>{it.name} ({it.colour}, {it.size}) × {it.quantity}</span>
+                            <span>{formatINR(it.price * it.quantity)}</span>
+                          </div>
+                        ))}
+                      </div>
+                      {o.tracking_number && (
+                        <div className="p-3 bg-[#F6F5F0] border border-[#0D0D0D]/15">
+                          Live Courier Tracking: <strong>{o.courier_partner}</strong> — <strong>{o.tracking_number}</strong>
+                        </div>
+                      )}
+                      <div className="flex justify-between pt-2 border-t border-[#0D0D0D]/10 font-medium">
+                        <span>Total Paid / Payable</span>
+                        <span>{formatINR(o.total_amount)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         );
