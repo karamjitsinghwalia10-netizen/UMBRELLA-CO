@@ -3683,7 +3683,55 @@
               </div>
             </div>
           </div>
+<div className="mt-6 pt-6 border-t border-obsidian/10 space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-obsidian/60">
+                      Seasonal / Lot Offer Toggle
+                    </label>
+                    <p className="text-xs text-obsidian/50 mt-0.5">
+                      Turn the offer badge on/off and set an optional end date.
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center gap-2 cursor-pointer text-xs uppercase tracking-widest text-obsidian">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(form.offer_enabled)}
+                      onChange={(e) => setForm({ ...form, offer_enabled: e.target.checked })}
+                      className="h-4 w-4 accent-obsidian"
+                    />
+                    {form.offer_enabled ? 'Active' : 'Hidden'}
+                  </label>
+                </div>
 
+                {form.offer_enabled && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">
+                        Offer Label (Season / Lot)
+                      </label>
+                      <input
+                        type="text"
+                        value={form.offer_label || 'ARCHIVE OFFER'}
+                        onChange={(e) => setForm({ ...form, offer_label: e.target.value })}
+                        placeholder="e.g. ARCHIVE OFFER, WINTER LOT 02"
+                        className="w-full px-4 py-2.5 rounded-xl border border-obsidian/15 bg-white text-sm text-obsidian"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">
+                        Auto-End Date & Time (Optional)
+                      </label>
+                      <input
+                        type="datetime-local"
+                        value={form.offer_ends_at || ''}
+                        onChange={(e) => setForm({ ...form, offer_ends_at: e.target.value })}
+                        className="w-full px-4 py-2.5 rounded-xl border border-obsidian/15 bg-white text-sm text-obsidian"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
           <button
             type="submit"
             disabled={saving}
