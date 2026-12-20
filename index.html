@@ -1,1 +1,3694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UMBRELLA.CO — Contemporary Unisex Fashion Label</title>
+  <meta name="description" content="UMBRELLA.CO — Contemporary clothing shaped by considered design, individual expression and everyday versatility." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0D0D0D',
+            ivory: '#F6F5F0',
+            stone: '#D8CFC2',
+            olive: '#4A5240',
+            petrol: '#1E3A3A',
+            lavender: '#A89EB2'
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; background-color: #F6F5F0; color: #0D0D0D; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
+    .font-editorial { font-family: 'Cormorant Garamond', Georgia, serif; }
+    @keyframes kenBurns {
+      0% { transform: scale(1) translate3d(0, 0, 0); }
+      50% { transform: scale(1.06) translate3d(-1%, -0.5%, 0); }
+      100% { transform: scale(1) translate3d(0, 0, 0); }
+    }
+    .animate-ken-burns { animation: kenBurns 22s ease-in-out infinite; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-reveal { animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  </style>
+</head>
+<body class="bg-ivory text-obsidian antialiased selection:bg-obsidian selection:text-ivory">
+  <div id="root"></div>
 
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+    // =========================================================================
+    // SUPABASE & RAZORPAY CONFIGURATION
+    // =========================================================================
+    const SUPABASE_URL = 'https://dhqkizvffqbuatqkdoyt.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_WGyPsmN4_wsqmA0Q-DffVw_f-OTThVW';
+    const DEFAULT_RAZORPAY_KEY = 'rzp_live_T4jr4aZYTpdGSg';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true }
+    });
+
+    // =========================================================================
+    // TRACKING & COURIER HELPERS (INDIAN LOGISTICS + FALLBACKS)
+    // =========================================================================
+    const INDIAN_COURIERS = [
+      { name: 'Delhivery', getUrl: (awb) => `https://www.delhivery.com/track-v2/package/${encodeURIComponent(awb)}` },
+      { name: 'Blue Dart', getUrl: (awb) => `https://www.bluedart.com/tracking?trackFor=0&trackNo=${encodeURIComponent(awb)}` },
+      { name: 'DTDC', getUrl: (awb) => `https://www.dtdc.in/tracking/shipment-tracking.asp?strCnno=${encodeURIComponent(awb)}` },
+      { name: 'Shiprocket', getUrl: (awb) => `https://www.shiprocket.in/shipment-tracking/?id=${encodeURIComponent(awb)}` },
+      { name: 'Xpressbees', getUrl: (awb) => `https://www.xpressbees.com/shipment/tracking?awbNo=${encodeURIComponent(awb)}` },
+      { name: 'Ecom Express', getUrl: (awb) => `https://ecomexpress.in/tracking/?awb_field=${encodeURIComponent(awb)}` },
+      { name: 'India Post', getUrl: (awb) => `https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx` }
+    ];
+
+    function resolveTrackingLink(courierPartner, trackingNumber, customUrl) {
+      if (customUrl && customUrl.trim()) {
+        const trimmed = customUrl.trim();
+        return trimmed.startsWith('http') ? trimmed : `https://${trimmed}`;
+      }
+      if (!trackingNumber || !trackingNumber.trim()) return '';
+      const awb = trackingNumber.trim();
+      const c = (courierPartner || '').toLowerCase();
+      const matched = INDIAN_COURIERS.find(item => c.includes(item.name.toLowerCase().replace(/\s+/g, '')) || c.includes(item.name.toLowerCase()));
+      if (matched) return matched.getUrl(awb);
+      return `https://www.google.com/search?q=${encodeURIComponent(`${courierPartner || 'courier'} tracking ${awb}`)}`;
+    }
+
+    const FULFILMENT_STEPS = [
+      { key: 'Order Placed', label: 'Order Placed', shortLabel: 'Placed', desc: 'Your order has been received and logged in our archive.' },
+      { key: 'Awaiting Supplier Processing', label: 'Awaiting Supplier Processing', shortLabel: 'Queued', desc: 'Order verified and queued for garment allocation.' },
+      { key: 'Sent to Supplier', label: 'Sent to Supplier', shortLabel: 'Allocated', desc: 'Dispatched to our production & finishing partner.' },
+      { key: 'Processing', label: 'Processing & QC', shortLabel: 'Preparing', desc: 'Garment is undergoing final quality inspection and packaging.' },
+      { key: 'Dispatched', label: 'Dispatched', shortLabel: 'Dispatched', desc: 'Handed over to courier partner. Live tracking is active below.' },
+      { key: 'Delivered', label: 'Delivered', shortLabel: 'Delivered', desc: 'Parcel delivered to your shipping address.' }
+    ];
+
+    const ALL_ORDER_STATUSES = [
+      'New Order',
+      'Awaiting Supplier Processing',
+      'Sent to Supplier',
+      'Processing',
+      'Dispatched',
+      'Delivered',
+      'Cancelled',
+      'Refund Requested',
+      'Refunded'
+    ];
+
+    function getStepIndexFromStatus(status) {
+      const s = (status || '').trim();
+      if (s === 'New Order') return 0;
+      if (s === 'Awaiting Supplier Processing') return 1;
+      if (s === 'Sent to Supplier') return 2;
+      if (s === 'Processing') return 3;
+      if (s === 'Dispatched') return 4;
+      if (s === 'Delivered') return 5;
+      return -1; // Cancelled / Refund Requested / Refunded
+    }
+
+    // =========================================================================
+    // OFFICIAL UNISEX SIZE GUIDE DATA & DEFAULT STORE CONFIG
+    // =========================================================================
+    const UNISEX_SIZE_CHART = [
+      { size: 'XS', chest: '36"', shoulder: '16"', length: '25"', sleeve: '7.5"' },
+      { size: 'S', chest: '38"', shoulder: '17"', length: '26"', sleeve: '8.0"' },
+      { size: 'M', chest: '40"', shoulder: '18"', length: '27"', sleeve: '8.5"' },
+      { size: 'L', chest: '42"', shoulder: '19"', length: '28"', sleeve: '9.0"' },
+      { size: 'XL', chest: '44"', shoulder: '20"', length: '29"', sleeve: '9.5"' },
+      { size: 'XXL', chest: '46"', shoulder: '21"', length: '30"', sleeve: '10.0"' }
+    ];
+
+    const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+    const ALL_COLOURS = [
+      { name: 'Black', hex: '#0D0D0D' },
+      { name: 'Off-White', hex: '#F6F5F0' },
+      { name: 'White', hex: '#FFFFFF' },
+      { name: 'Stone Beige', hex: '#D8CFC2' },
+      { name: 'Charcoal', hex: '#2B2B2B' },
+      { name: 'Muted Olive', hex: '#4A5240' },
+      { name: 'Petrol Green', hex: '#1E3A3A' },
+      { name: 'Lavender Mist', hex: '#A89EB2' }
+    ];
+
+    const DEFAULT_CMS = {
+      announcement_bar: 'COMPLIMENTARY SHIPPING ON ORDERS ABOVE ₹2,999 · TRACK YOUR ORDER LIVE',
+      hero_headline: 'A different point of view.',
+      hero_subtext: 'Contemporary clothing shaped by considered design, individual expression and everyday versatility.',
+      hero_cta: 'Explore the collection',
+      hero_image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1800&q=85',
+      hero_video: '',
+      philosophy_1_title: 'Design is in the details.',
+      philosophy_1_body: 'Every UMBRELLA.CO silhouette begins with fabric weight, drape, and proportion. We construct garments from combed, double bio-washed cotton engineered to hold structure after repeated wear.',
+      philosophy_2_title: 'Clothing is personal. Style should be too.',
+      philosophy_2_body: 'We design quiet foundations and expressive limited editions for individuals who dress with intention rather than noise.',
+      razorpay_key_id: DEFAULT_RAZORPAY_KEY,
+      support_email: 'care@umbrellaco.in',
+      support_phone: '+91 98200 00000',
+      studio_address: 'Pune & Mumbai, Maharashtra, India',
+      return_policy_text: '7-day size exchange or return on unworn garments with original tags intact. Custom or limited drop pieces are eligible for size exchange subject to stock availability.',
+      shipping_policy_text: 'Orders are processed within 24–48 hours through our fulfilment studio and dispatched via tracked courier partners across India (3–6 business days). Free shipping above ₹2,999.',
+      privacy_policy_text: 'We collect only the contact and shipping details required to fulfil and track your UMBRELLA.CO orders. Payments are encrypted via Razorpay.'
+    };
+
+    const SEED_PRODUCTS = [
+      {
+        sku: 'UMB-CORE-001',
+        name: 'Core Heavyweight Tee 01',
+        slug: 'core-heavyweight-tee-01',
+        description: 'Structured unisex boxy-fit T-shirt crafted from 220 GSM 100% combed cotton with a double bio-washed finish and clean high-rib collar.',
+        category: 'T-Shirts',
+        collection_slug: 'core-collection',
+        gender: 'Unisex',
+        price: 1699,
+        compare_at_price: 2199,
+        fabric_composition: '100% Combed Cotton',
+        gsm: '220 GSM',
+        wash_treatment: 'Double Bio-Washed',
+        print_technique: 'Tonal High-Density Print',
+        fit: 'Unisex Boxy / Relaxed Fit',
+        care_instructions: 'Machine wash cold inside out. Do not iron directly on print. Line dry in shade.',
+        model_reference: 'Model is 5\'11" (180 cm) wearing size L',
+        images: [
+          'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=1000&q=85'
+        ],
+        status: 'published',
+        featured: true,
+        is_new_arrival: true,
+        is_best_seller: true,
+        cost_price: 620,
+        variants: ALL_SIZES.map((s, idx) => ({
+          id: `seed-v1-${s}`,
+          variant_sku: `UMB-CORE-001-BLK-${s}`,
+          colour: 'Black',
+          colour_hex: '#0D0D0D',
+          size: s,
+          stock_quantity: 12 + idx
+        }))
+      },
+      {
+        sku: 'UMB-CORE-002',
+        name: 'Core Architectural Tee 02',
+        slug: 'core-architectural-tee-02',
+        description: 'Everyday understated silhouette in warm stone beige. Cut with dropped shoulders and clean double-needle hems.',
+        category: 'T-Shirts',
+        collection_slug: 'core-collection',
+        gender: 'Unisex',
+        price: 1599,
+        compare_at_price: 1999,
+        fabric_composition: '100% Combed Cotton',
+        gsm: '220 GSM',
+        wash_treatment: 'Double Bio-Washed',
+        print_technique: 'Minimal Chest Branding',
+        fit: 'Unisex Relaxed Fit',
+        care_instructions: 'Machine wash cold inside out. Line dry in shade.',
+        model_reference: 'Model is 5\'9" (175 cm) wearing size M',
+        images: [
+          'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?auto=format&fit=crop&w=1000&q=85'
+        ],
+        status: 'published',
+        featured: true,
+        is_new_arrival: true,
+        is_best_seller: true,
+        cost_price: 590,
+        variants: ALL_SIZES.map((s, idx) => ({
+          id: `seed-v2-${s}`,
+          variant_sku: `UMB-CORE-002-STN-${s}`,
+          colour: 'Stone Beige',
+          colour_hex: '#D8CFC2',
+          size: s,
+          stock_quantity: 10 + idx
+        }))
+      },
+      {
+        sku: 'UMB-UNW-001',
+        name: 'Unwearable Series 01 — Perspective',
+        slug: 'unwearable-series-01-perspective',
+        description: 'Limited-edition expressive graphic piece exploring perspective and negative space. Heavyweight 240 GSM jersey with archival back print.',
+        category: 'Limited Drop',
+        collection_slug: 'unwearable-series',
+        gender: 'Unisex',
+        price: 2199,
+        compare_at_price: 2799,
+        fabric_composition: '100% Heavyweight Combed Cotton',
+        gsm: '240 GSM',
+        wash_treatment: 'Enzyme & Silicone Wash',
+        print_technique: 'High-Density DTF & Puff Detail',
+        fit: 'Unisex Oversized Drop-Shoulder',
+        care_instructions: 'Cold gentle wash inside out. Do not tumble dry.',
+        model_reference: 'Model is 6\'0" (183 cm) wearing size L',
+        images: [
+          'https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1554568218-0f1715e72254?auto=format&fit=crop&w=1000&q=85'
+        ],
+        status: 'published',
+        featured: true,
+        is_new_arrival: true,
+        is_best_seller: true,
+        cost_price: 780,
+        variants: ALL_SIZES.map((s, idx) => ({
+          id: `seed-v3-${s}`,
+          variant_sku: `UMB-UNW-001-CHR-${s}`,
+          colour: 'Charcoal',
+          colour_hex: '#2B2B2B',
+          size: s,
+          stock_quantity: 8 + idx
+        }))
+      }
+    ];
+
+    function formatINR(amount) {
+      const n = Number(amount || 0);
+      return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return 'Just now';
+      try {
+        return new Date(iso).toLocaleString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch (e) {
+        return iso;
+      }
+    }
+
+    function copyTextToClipboard(text, onDone) {
+      if (!text) return;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        if (onDone) onDone();
+      } catch (err) {
+        console.error('Copy failed', err);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // REUSABLE LIVE ORDER TRACKER COMPONENT (CUSTOMER ACCOUNT & GUEST TRACKER)
+    // =========================================================================
+    function LiveOrderTrackingCard({ order, onRefreshOrder, isRefreshing, showToast }) {
+      const [copiedTracking, setCopiedTracking] = useState(false);
+
+      const status = order.fulfilment_status || 'Awaiting Supplier Processing';
+      const stepIdx = getStepIndexFromStatus(status);
+      const isCancelledOrRefunded = stepIdx === -1;
+      const hasCourierInfo = Boolean(
+        (order.tracking_number && order.tracking_number.trim()) ||
+        (order.courier_partner && order.courier_partner.trim()) ||
+        (order.tracking_url && order.tracking_url.trim())
+      );
+      const isDispatchedOrDelivered = status === 'Dispatched' || status === 'Delivered' || hasCourierInfo;
+      const trackingHref = resolveTrackingLink(order.courier_partner, order.tracking_number, order.tracking_url);
+
+      const handleCopyAwb = () => {
+        copyTextToClipboard(order.tracking_number, () => {
+          setCopiedTracking(true);
+          if (showToast) showToast('Tracking number copied to clipboard');
+          setTimeout(() => setCopiedTracking(false), 2500);
+        });
+      };
+
+      const statusBadgeColor = (() => {
+        if (status === 'Delivered') return 'bg-olive text-ivory';
+        if (status === 'Dispatched') return 'bg-petrol text-ivory';
+        if (status === 'Cancelled' || status === 'Refunded') return 'bg-red-900 text-ivory';
+        if (status === 'Refund Requested') return 'bg-amber-800 text-ivory';
+        return 'bg-obsidian text-ivory';
+      })();
+
+      return (
+        <div className="bg-white border border-obsidian/15 rounded-2xl p-5 sm:p-7 shadow-sm space-y-6">
+          {/* Header Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-obsidian/10">
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-xs uppercase tracking-[0.2em] text-obsidian/50">Order</span>
+                <span className="font-mono text-sm sm:text-base font-semibold tracking-wider text-obsidian">
+                  {order.order_number}
+                </span>
+                <span className={`px-3 py-1 rounded-full text-[11px] uppercase tracking-widest font-medium ${statusBadgeColor}`}>
+                  {status}
+                </span>
+              </div>
+              <p className="text-xs text-obsidian/60 mt-1.5">
+                Placed on {formatDateTime(order.created_at)} · Last updated {formatDateTime(order.updated_at || order.created_at)}
+              </p>
+            </div>
+
+            {onRefreshOrder && (
+              <button
+                type="button"
+                onClick={() => onRefreshOrder(order)}
+                disabled={isRefreshing}
+                className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-obsidian/20 bg-ivory hover:bg-obsidian hover:text-ivory text-xs uppercase tracking-widest font-medium transition disabled:opacity-50"
+              >
+                <span className={`inline-block w-2 h-2 rounded-full bg-emerald-500 ${isRefreshing ? 'animate-ping' : ''}`}></span>
+                {isRefreshing ? 'Refreshing...' : 'Refresh Live Status'}
+              </button>
+            )}
+          </div>
+
+          {/* 6-Step Live Fulfilment Timeline */}
+          {!isCancelledOrRefunded ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.18em] text-obsidian/60 font-medium">
+                  Live Fulfilment Progress
+                </p>
+                <span className="text-xs font-medium text-petrol">
+                  Step {Math.max(1, stepIdx + 1)} of {FULFILMENT_STEPS.length}
+                </span>
+              </div>
+
+              {/* Desktop / Tablet Horizontal Stepper */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                {FULFILMENT_STEPS.map((step, idx) => {
+                  const isCompleted = idx <= stepIdx;
+                  const isCurrent = idx === stepIdx;
+                  return (
+                    <div
+                      key={step.key}
+                      className={`p-3 rounded-xl border transition ${
+                        isCurrent
+                          ? 'bg-obsidian text-ivory border-obsidian shadow-sm'
+                          : isCompleted
+                          ? 'bg-stone/35 text-obsidian border-obsidian/25'
+                          : 'bg-ivory/60 text-obsidian/40 border-obsidian/10'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-mono uppercase tracking-widest">
+                          0{idx + 1}
+                        </span>
+                        {isCompleted && (
+                          <span className={`text-[10px] uppercase tracking-wider font-semibold ${isCurrent ? 'text-lavender' : 'text-olive'}`}>
+                            {isCurrent ? 'Active' : 'Done'}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-medium leading-snug">{step.shortLabel}</p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Active Stage Description */}
+              <div className="bg-ivory/80 border border-obsidian/10 rounded-xl px-4 py-3 text-xs sm:text-sm text-obsidian/80">
+                <span className="font-semibold text-obsidian">{FULFILMENT_STEPS[Math.max(0, stepIdx)]?.label}: </span>
+                {FULFILMENT_STEPS[Math.max(0, stepIdx)]?.desc}
+              </div>
+            </div>
+          ) : (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-900">
+              <p className="font-semibold uppercase tracking-wider text-xs mb-1">Order Status: {status}</p>
+              <p className="text-xs text-red-800">
+                {status === 'Refunded'
+                  ? 'Your refund has been processed and will reflect in your original payment account within 5–7 business days.'
+                  : status === 'Refund Requested'
+                  ? 'Your refund request is under review by our team.'
+                  : 'This order has been cancelled. Reach out to support if you need assistance.'}
+              </p>
+            </div>
+          )}
+
+          {/* Dedicated Courier & Live Shipment Tracking Panel */}
+          <div className={`rounded-2xl p-4 sm:p-5 border ${
+            isDispatchedOrDelivered
+              ? 'bg-petrol text-ivory border-petrol'
+              : 'bg-stone/25 text-obsidian border-obsidian/15'
+          }`}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <p className={`text-[11px] uppercase tracking-[0.2em] font-semibold ${
+                  isDispatchedOrDelivered ? 'text-lavender' : 'text-obsidian/60'
+                }`}>
+                  {isDispatchedOrDelivered ? 'Courier & Live Shipment Tracking' : 'Shipment Dispatch Details'}
+                </p>
+
+                {isDispatchedOrDelivered ? (
+                  <div className="space-y-1">
+                    <p className="text-sm sm:text-base font-medium">
+                      Courier Partner:{' '}
+                      <span className="font-semibold">
+                        {order.courier_partner || 'Assigned Courier Partner'}
+                      </span>
+                    </p>
+                    {order.tracking_number ? (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <span className="text-xs text-ivory/75">AWB / Tracking No:</span>
+                        <code className="px-2.5 py-1 rounded-lg bg-white/15 font-mono text-xs sm:text-sm font-semibold tracking-wider">
+                          {order.tracking_number}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={handleCopyAwb}
+                          className="px-2.5 py-1 rounded-lg bg-ivory text-obsidian text-[11px] uppercase tracking-wider font-semibold hover:bg-stone transition"
+                        >
+                          {copiedTracking ? 'Copied!' : 'Copy'}
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-ivory/80">
+                        Your parcel has been marked dispatched. Tracking ID will appear here shortly.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs sm:text-sm text-obsidian/75 leading-relaxed">
+                    Your garment is currently being prepared by our production partner. Live courier name, AWB tracking number, and carrier tracking link will appear right here as soon as your parcel is dispatched.
+                  </p>
+                )}
+              </div>
+
+              {isDispatchedOrDelivered && trackingHref && (
+                <a
+                  href={trackingHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-ivory text-obsidian hover:bg-stone text-xs uppercase tracking-widest font-semibold transition shrink-0 shadow-sm"
+                >
+                  Track Shipment Live ↗
+                </a>
+              )}
+            </div>
+          </div>
+
+          {/* Items & Payment Summary */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <div className="md:col-span-2 space-y-2.5">
+              <p className="text-xs uppercase tracking-[0.18em] text-obsidian/55 font-medium">Items Ordered</p>
+              <div className="divide-y divide-obsidian/10 border border-obsidian/10 rounded-xl bg-ivory/40 px-4">
+                {(order.items || []).map((item, i) => (
+                  <div key={i} className="py-3 flex items-center justify-between gap-3 text-sm">
+                    <div>
+                      <p className="font-medium text-obsidian">{item.name || item.product_name}</p>
+                      <p className="text-xs text-obsidian/60">
+                        {item.colour} · Size {item.size} · Qty {item.quantity}
+                      </p>
+                    </div>
+                    <p className="font-medium text-obsidian">{formatINR((item.price || 0) * (item.quantity || 1))}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <p className="text-xs uppercase tracking-[0.18em] text-obsidian/55 font-medium">Delivery & Payment</p>
+              <div className="border border-obsidian/10 rounded-xl bg-ivory/40 p-4 text-xs space-y-2">
+                <p className="font-semibold text-obsidian">{order.customer_name}</p>
+                <p className="text-obsidian/70">{order.customer_phone}</p>
+                {order.shipping_address && (
+                  <p className="text-obsidian/70 leading-relaxed">
+                    {order.shipping_address.line1}
+                    {order.shipping_address.line2 ? `, ${order.shipping_address.line2}` : ''},{' '}
+                    {order.shipping_address.city}, {order.shipping_address.state} - {order.shipping_address.pincode}
+                  </p>
+                )}
+                <div className="pt-2 border-t border-obsidian/10 flex items-center justify-between">
+                  <span className="text-obsidian/60">{order.payment_method}</span>
+                  <span className="font-semibold text-obsidian">{order.payment_status}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm font-semibold pt-1">
+                  <span>Total Paid / Due</span>
+                  <span>{formatINR(order.total_amount)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // MAIN APPLICATION COMPONENT
+    // =========================================================================
+    function App() {
+      // Routing & UI State
+      const [activeView, setActiveView] = useState('home'); // home, core, unwearable, new, pdp, cart, checkout, account, track, about, legal, admin
+      const [selectedProduct, setSelectedProduct] = useState(null);
+      const [legalTab, setLegalTab] = useState('size-guide');
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      const [searchOpen, setSearchOpen] = useState(false);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+      const [toastMsg, setToastMsg] = useState('');
+
+      // Store Data State
+      const [products, setProducts] = useState([]);
+      const [cms, setCms] = useState(DEFAULT_CMS);
+      const [loadingStore, setLoadingStore] = useState(true);
+
+      // Cart State (Persistent in localStorage)
+      const [cart, setCart] = useState(() => {
+        try {
+          return JSON.parse(localStorage.getItem('umbrella_cart_v2') || '[]');
+        } catch (e) {
+          return [];
+        }
+      });
+      const [couponCode, setCouponCode] = useState('');
+      const [appliedCoupon, setAppliedCoupon] = useState(null);
+
+      // Auth & Customer Orders State
+      const [sessionUser, setSessionUser] = useState(null);
+      const [isAdmin, setIsAdmin] = useState(false);
+      const [customerOrders, setCustomerOrders] = useState([]);
+      const [loadingCustomerOrders, setLoadingCustomerOrders] = useState(false);
+
+      // Guest Order Lookup State
+      const [trackOrderNumber, setTrackOrderNumber] = useState('');
+      const [trackContact, setTrackContact] = useState('');
+      const [trackedGuestOrder, setTrackedGuestOrder] = useState(null);
+      const [trackingLookupError, setTrackingLookupError] = useState('');
+      const [isLookingUpOrder, setIsLookingUpOrder] = useState(false);
+
+      // Last Placed Order Confirmation
+      const [lastPlacedOrder, setLastPlacedOrder] = useState(null);
+
+      const showToast = useCallback((msg) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg((prev) => (prev === msg ? '' : prev)), 3500);
+      }, []);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem('umbrella_cart_v2', JSON.stringify(cart));
+        } catch (e) {}
+      }, [cart]);
+
+      // Fetch Products & Store Config from Supabase
+      const loadStorefrontData = useCallback(async () => {
+        setLoadingStore(true);
+        try {
+          const [prodRes, varRes, cfgRes] = await Promise.all([
+            supabaseClient.from('products').select('*').eq('status', 'published').order('created_at', { ascending: false }),
+            supabaseClient.from('product_variants').select('*'),
+            supabaseClient.from('store_config').select('*').eq('key', 'cms_content').maybeSingle()
+          ]);
+
+          if (cfgRes?.data?.value) {
+            setCms((prev) => ({ ...prev, ...cfgRes.data.value }));
+          }
+
+          if (prodRes?.data && prodRes.data.length > 0) {
+            const allVars = varRes?.data || [];
+            const mapped = prodRes.data.map((p) => ({
+              ...p,
+              images: Array.isArray(p.images) && p.images.length > 0
+                ? p.images
+                : ['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=1000&q=85'],
+              variants: allVars.filter((v) => v.product_id === p.id)
+            }));
+            setProducts(mapped);
+          } else {
+            setProducts(SEED_PRODUCTS);
+          }
+        } catch (err) {
+          console.error('Storefront load fallback:', err);
+          setProducts(SEED_PRODUCTS);
+        } finally {
+          setLoadingStore(false);
+        }
+      }, []);
+
+      // Fetch Customer Orders (Live from Supabase)
+      const fetchCustomerOrders = useCallback(async (user) => {
+        if (!user) {
+          setCustomerOrders([]);
+          return;
+        }
+        setLoadingCustomerOrders(true);
+        try {
+          const { data, error } = await supabaseClient
+            .from('orders')
+            .select('*')
+            .or(`auth_user_id.eq.${user.id},customer_email.ilike.${user.email}`)
+            .order('created_at', { ascending: false });
+
+          if (!error && data) {
+            setCustomerOrders(data);
+          }
+        } catch (err) {
+          console.error('Error fetching customer orders:', err);
+        } finally {
+          setLoadingCustomerOrders(false);
+        }
+      }, []);
+
+      // Check Admin Role
+      const verifyAdminPrivilege = useCallback(async (user) => {
+        if (!user) {
+          setIsAdmin(false);
+          return false;
+        }
+        try {
+          const { data } = await supabaseClient.rpc('is_umbrella_admin');
+          if (data === true) {
+            setIsAdmin(true);
+            return true;
+          }
+          if ((user.email || '').toLowerCase() === 'karamjitsinghwalia10@gmail.com') {
+            setIsAdmin(true);
+            return true;
+          }
+        } catch (e) {
+          if ((user.email || '').toLowerCase() === 'karamjitsinghwalia10@gmail.com') {
+            setIsAdmin(true);
+            return true;
+          }
+        }
+        setIsAdmin(false);
+        return false;
+      }, []);
+
+      useEffect(() => {
+        loadStorefrontData();
+
+        supabaseClient.auth.getSession().then(({ data }) => {
+          const u = data?.session?.user || null;
+          setSessionUser(u);
+          if (u) {
+            verifyAdminPrivilege(u);
+            fetchCustomerOrders(u);
+          }
+        });
+
+        const { data: authListener } = supabaseClient.auth.onAuthStateChange((_event, session) => {
+          const u = session?.user || null;
+          setSessionUser(u);
+          if (u) {
+            verifyAdminPrivilege(u);
+            fetchCustomerOrders(u);
+          } else {
+            setIsAdmin(false);
+            setCustomerOrders([]);
+          }
+        });
+
+        return () => {
+          authListener?.subscription?.unsubscribe();
+        };
+      }, [loadStorefrontData, verifyAdminPrivilege, fetchCustomerOrders]);
+
+      // Live Polling for Active Customer Orders & Guest Tracked Order (Every 15s when viewing Account/Track)
+      useEffect(() => {
+        if (activeView !== 'account' && activeView !== 'track') return;
+        const interval = setInterval(() => {
+          if (activeView === 'account' && sessionUser) {
+            fetchCustomerOrders(sessionUser);
+          }
+          if (activeView === 'track' && trackedGuestOrder && trackOrderNumber && trackContact) {
+            supabaseClient
+              .rpc('lookup_guest_order', { p_order_number: trackOrderNumber, p_contact: trackContact })
+              .then(({ data }) => {
+                if (Array.isArray(data) && data[0]) {
+                  setTrackedGuestOrder(data[0]);
+                }
+              });
+          }
+        }, 15000);
+        return () => clearInterval(interval);
+      }, [activeView, sessionUser, fetchCustomerOrders, trackedGuestOrder, trackOrderNumber, trackContact]);
+
+      // Guest Order Lookup Handler
+      const handleGuestOrderLookup = async (e) => {
+        if (e) e.preventDefault();
+        if (!trackOrderNumber.trim() || !trackContact.trim()) {
+          setTrackingLookupError('Please enter both your Order Number and Email or 10-digit Mobile Number.');
+          return;
+        }
+        setIsLookingUpOrder(true);
+        setTrackingLookupError('');
+        try {
+          const { data, error } = await supabaseClient.rpc('lookup_guest_order', {
+            p_order_number: trackOrderNumber.trim(),
+            p_contact: trackContact.trim()
+          });
+          if (error) throw error;
+          const found = Array.isArray(data) ? data[0] : data;
+          if (!found) {
+            setTrackedGuestOrder(null);
+            setTrackingLookupError('No matching order found. Please verify your Order ID (e.g., UMB-2026-XXXXXX) and registered Email/Mobile.');
+          } else {
+            setTrackedGuestOrder(found);
+          }
+        } catch (err) {
+          console.error('Guest order lookup error:', err);
+          setTrackingLookupError('Unable to fetch live tracking right now. Please try again.');
+        } finally {
+          setIsLookingUpOrder(false);
+        }
+      };
+
+      // Cart Helpers
+      const addToCart = (product, variant, qty = 1) => {
+        if (!variant) {
+          showToast('Please select a size first.');
+          return;
+        }
+        if (variant.stock_quantity <= 0) {
+          showToast('Selected size is currently out of stock.');
+          return;
+        }
+        setCart((prev) => {
+          const existingIdx = prev.findIndex((i) => i.variant_id === variant.id);
+          if (existingIdx > -1) {
+            const updated = [...prev];
+            const nextQty = Math.min(variant.stock_quantity, updated[existingIdx].quantity + qty);
+            updated[existingIdx] = { ...updated[existingIdx], quantity: nextQty };
+            return updated;
+          }
+          return [
+            ...prev,
+            {
+              product_id: product.id,
+              variant_id: variant.id,
+              variant_sku: variant.variant_sku,
+              name: product.name,
+              price: variant.price_override || product.price,
+              colour: variant.colour,
+              size: variant.size,
+              max_stock: variant.stock_quantity,
+              image: product.images?.[0] || '',
+              quantity: Math.min(variant.stock_quantity, qty)
+            }
+          ];
+        });
+        setCartDrawerOpen(true);
+        showToast(`Added ${product.name} (${variant.size}) to bag`);
+      };
+
+      const updateCartQty = (variantId, delta) => {
+        setCart((prev) =>
+          prev
+            .map((item) => {
+              if (item.variant_id !== variantId) return item;
+              const next = item.quantity + delta;
+              if (next <= 0) return null;
+              return { ...item, quantity: Math.min(item.max_stock || 99, next) };
+            })
+            .filter(Boolean)
+        );
+      };
+
+      const cartSubtotal = useMemo(
+        () => cart.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0),
+        [cart]
+      );
+
+      const discountAmount = useMemo(() => {
+        if (!appliedCoupon) return 0;
+        if (cartSubtotal < (appliedCoupon.min_cart_value || 0)) return 0;
+        if (appliedCoupon.type === 'PERCENTAGE') {
+          const raw = Math.round((cartSubtotal * Number(appliedCoupon.value)) / 100);
+          return appliedCoupon.max_discount ? Math.min(raw, Number(appliedCoupon.max_discount)) : raw;
+        }
+        return Math.min(cartSubtotal, Number(appliedCoupon.value));
+      }, [appliedCoupon, cartSubtotal]);
+
+      const shippingAmount = useMemo(() => {
+        if (cart.length === 0) return 0;
+        const net = cartSubtotal - discountAmount;
+        return net >= 2999 ? 0 : 149;
+      }, [cart.length, cartSubtotal, discountAmount]);
+
+      const cartTotal = Math.max(0, cartSubtotal - discountAmount + shippingAmount);
+
+      const handleApplyCoupon = async () => {
+        const code = couponCode.trim().toUpperCase();
+        if (!code) return;
+        try {
+          const { data } = await supabaseClient
+            .from('discounts')
+            .select('*')
+            .eq('code', code)
+            .eq('is_active', true)
+            .maybeSingle();
+          if (data) {
+            if (cartSubtotal < Number(data.min_cart_value || 0)) {
+              showToast(`Minimum bag value of ${formatINR(data.min_cart_value)} required for ${code}`);
+              return;
+            }
+            setAppliedCoupon(data);
+            showToast(`Coupon ${code} applied`);
+            return;
+          }
+        } catch (e) {}
+
+        // Fallback built-in codes
+        if (code === 'UMBRELLA10' && cartSubtotal >= 1499) {
+          setAppliedCoupon({ code: 'UMBRELLA10', type: 'PERCENTAGE', value: 10, min_cart_value: 1499 });
+          showToast('Coupon UMBRELLA10 applied (10% off)');
+        } else if (code === 'SHELTER300' && cartSubtotal >= 2499) {
+          setAppliedCoupon({ code: 'SHELTER300', type: 'FIXED', value: 300, min_cart_value: 2499 });
+          showToast('Coupon SHELTER300 applied (₹300 off)');
+        } else {
+          showToast('Invalid coupon code or minimum order value not met');
+        }
+      };
+
+      const navigateTo = (view, product = null, legalSection = null) => {
+        if (product) setSelectedProduct(product);
+        if (legalSection) setLegalTab(legalSection);
+        setActiveView(view);
+        setMobileMenuOpen(false);
+        setSearchOpen(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      // Filtered Products for Search
+      const searchResults = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return products.slice(0, 4);
+        return products.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            (p.description || '').toLowerCase().includes(q) ||
+            (p.collection_slug || '').toLowerCase().includes(q)
+        );
+      }, [products, searchQuery]);
+
+      // If Admin Dashboard is Open
+      if (activeView === 'admin') {
+        return (
+          <AdminDashboardShell
+            sessionUser={sessionUser}
+            isAdmin={isAdmin}
+            onVerifyAdmin={verifyAdminPrivilege}
+            onExitAdmin={() => {
+              loadStorefrontData();
+              navigateTo('home');
+            }}
+            cms={cms}
+            setCms={setCms}
+            showToast={showToast}
+            toastMsg={toastMsg}
+          />
+        );
+      }
+
+      return (
+        <div className="min-h-screen flex flex-col bg-ivory text-obsidian">
+          {/* Announcement Bar */}
+          <div className="bg-obsidian text-ivory text-[11px] tracking-[0.22em] uppercase py-2.5 px-4 text-center flex items-center justify-center gap-4">
+            <span>{cms.announcement_bar}</span>
+            <button
+              type="button"
+              onClick={() => navigateTo('track')}
+              className="underline underline-offset-4 text-lavender hover:text-ivory transition hidden sm:inline"
+            >
+              Track Order
+            </button>
+          </div>
+
+          {/* Primary Navigation */}
+          <header className="sticky top-0 z-40 bg-ivory/95 backdrop-blur-md border-b border-obsidian/10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+              {/* Mobile Menu Trigger */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="lg:hidden p-2 -ml-2 text-xs uppercase tracking-widest font-medium"
+                aria-label="Toggle Menu"
+              >
+                {mobileMenuOpen ? 'Close' : 'Menu'}
+              </button>
+
+              {/* Desktop Left Navigation */}
+              <nav className="hidden lg:flex items-center gap-7 text-xs uppercase tracking-[0.18em]">
+                <button type="button" onClick={() => navigateTo('new')} className="hover:opacity-60 transition">
+                  New Arrivals
+                </button>
+                <button type="button" onClick={() => navigateTo('core')} className="hover:opacity-60 transition">
+                  Core Collection
+                </button>
+                <button type="button" onClick={() => navigateTo('unwearable')} className="hover:opacity-60 transition">
+                  Unwearable Series
+                </button>
+                <button type="button" onClick={() => navigateTo('about')} className="hover:opacity-60 transition">
+                  About
+                </button>
+              </nav>
+
+              {/* Brand Wordmark */}
+              <button
+                type="button"
+                onClick={() => navigateTo('home')}
+                className="font-editorial text-2xl sm:text-3xl tracking-[0.14em] font-medium uppercase"
+              >
+                UMBRELLA.CO
+              </button>
+
+              {/* Right Utility Navigation */}
+              <div className="flex items-center gap-4 sm:gap-6 text-xs uppercase tracking-[0.16em]">
+                <button
+                  type="button"
+                  onClick={() => navigateTo('track')}
+                  className="hidden md:inline hover:opacity-60 transition text-petrol font-medium"
+                >
+                  Track Order
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(!searchOpen)}
+                  className="hover:opacity-60 transition"
+                >
+                  Search
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('account')}
+                  className="hover:opacity-60 transition"
+                >
+                  {sessionUser ? 'Account' : 'Sign In'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCartDrawerOpen(true)}
+                  className="px-3 py-1.5 rounded-full bg-obsidian text-ivory hover:bg-obsidian/85 transition font-medium"
+                >
+                  Bag ({cart.reduce((s, i) => s + i.quantity, 0)})
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile Drawer Menu */}
+            {mobileMenuOpen && (
+              <div className="lg:hidden bg-ivory border-t border-obsidian/10 px-6 py-6 space-y-4 text-sm uppercase tracking-[0.18em]">
+                <button type="button" onClick={() => navigateTo('new')} className="block w-full text-left py-1.5">
+                  New Arrivals
+                </button>
+                <button type="button" onClick={() => navigateTo('core')} className="block w-full text-left py-1.5">
+                  Core Collection
+                </button>
+                <button type="button" onClick={() => navigateTo('unwearable')} className="block w-full text-left py-1.5">
+                  Unwearable Series
+                </button>
+                <button type="button" onClick={() => navigateTo('about')} className="block w-full text-left py-1.5">
+                  About
+                </button>
+                <button type="button" onClick={() => navigateTo('track')} className="block w-full text-left py-1.5 text-petrol font-semibold">
+                  Live Order Tracking
+                </button>
+                <button type="button" onClick={() => navigateTo('account')} className="block w-full text-left py-1.5">
+                  {sessionUser ? 'My Account & Orders' : 'Customer Sign In'}
+                </button>
+              </div>
+            )}
+
+            {/* Instant Search Bar Overlay */}
+            {searchOpen && (
+              <div className="bg-white border-t border-obsidian/10 px-4 sm:px-8 py-6 shadow-lg">
+                <div className="max-w-4xl mx-auto space-y-5">
+                  <div className="flex items-center gap-3 border-b border-obsidian/20 pb-3">
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search silhouettes, 220 GSM tees, Core Collection, Unwearable..."
+                      className="w-full bg-transparent text-base focus:outline-none"
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSearchOpen(false)}
+                      className="text-xs uppercase tracking-widest text-obsidian/60 hover:text-obsidian"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    {searchResults.map((p) => (
+                      <button
+                        key={p.id || p.sku}
+                        type="button"
+                        onClick={() => navigateTo('pdp', p)}
+                        className="text-left group space-y-2"
+                      >
+                        <div className="aspect-[3/4] rounded-xl overflow-hidden bg-stone/30">
+                          <img src={p.images?.[0]} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                        </div>
+                        <p className="text-xs font-medium truncate">{p.name}</p>
+                        <p className="text-xs text-obsidian/60">{formatINR(p.price)}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </header>
+
+          {/* Main Content Router */}
+          <main className="flex-1">
+            {activeView === 'home' && (
+              <HomePage
+                cms={cms}
+                products={products}
+                onSelectProduct={(p) => navigateTo('pdp', p)}
+                onNavigate={navigateTo}
+              />
+            )}
+
+            {(activeView === 'core' || activeView === 'unwearable' || activeView === 'new') && (
+              <CollectionPage
+                mode={activeView}
+                products={products}
+                onSelectProduct={(p) => navigateTo('pdp', p)}
+              />
+            )}
+
+            {activeView === 'pdp' && selectedProduct && (
+              <ProductDetailPage
+                product={selectedProduct}
+                allProducts={products}
+                onAddToCart={addToCart}
+                onSelectProduct={(p) => navigateTo('pdp', p)}
+                onOpenSizeGuide={() => navigateTo('legal', null, 'size-guide')}
+              />
+            )}
+
+            {activeView === 'cart' && (
+              <FullCartPage
+                cart={cart}
+                onUpdateQty={updateCartQty}
+                subtotal={cartSubtotal}
+                discount={discountAmount}
+                shipping={shippingAmount}
+                total={cartTotal}
+                couponCode={couponCode}
+                setCouponCode={setCouponCode}
+                appliedCoupon={appliedCoupon}
+                onApplyCoupon={handleApplyCoupon}
+                onCheckout={() => navigateTo('checkout')}
+                onContinueShopping={() => navigateTo('core')}
+              />
+            )}
+
+            {activeView === 'checkout' && (
+              <CheckoutPage
+                cart={cart}
+                subtotal={cartSubtotal}
+                discount={discountAmount}
+                shipping={shippingAmount}
+                total={cartTotal}
+                appliedCoupon={appliedCoupon}
+                sessionUser={sessionUser}
+                cms={cms}
+                showToast={showToast}
+                onOrderSuccess={(placedOrder) => {
+                  setCart([]);
+                  setAppliedCoupon(null);
+                  setLastPlacedOrder(placedOrder);
+                  setTrackOrderNumber(placedOrder.order_number);
+                  setTrackContact(placedOrder.customer_email || placedOrder.customer_phone);
+                  setTrackedGuestOrder(placedOrder);
+                  if (sessionUser) fetchCustomerOrders(sessionUser);
+                  loadStorefrontData();
+                  navigateTo('track');
+                }}
+              />
+            )}
+
+            {activeView === 'account' && (
+              <CustomerAccountPage
+                sessionUser={sessionUser}
+                orders={customerOrders}
+                loadingOrders={loadingCustomerOrders}
+                onRefreshOrders={() => fetchCustomerOrders(sessionUser)}
+                showToast={showToast}
+                onNavigate={navigateTo}
+              />
+            )}
+
+            {activeView === 'track' && (
+              <GuestOrderTrackingPage
+                orderNumber={trackOrderNumber}
+                setOrderNumber={setTrackOrderNumber}
+                contact={trackContact}
+                setContact={setTrackContact}
+                trackedOrder={trackedGuestOrder}
+                lastPlacedOrder={lastPlacedOrder}
+                errorMsg={trackingLookupError}
+                isLoading={isLookingUpOrder}
+                onLookup={handleGuestOrderLookup}
+                showToast={showToast}
+                onNavigate={navigateTo}
+              />
+            )}
+
+            {activeView === 'about' && <AboutPage cms={cms} onNavigate={navigateTo} />}
+
+            {activeView === 'legal' && <LegalAndSupportPage tab={legalTab} setTab={setLegalTab} cms={cms} />}
+          </main>
+
+          {/* Footer */}
+          <footer className="bg-obsidian text-ivory mt-20">
+            <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 border-b border-white/10">
+              <div className="space-y-4">
+                <p className="font-editorial text-2xl tracking-[0.14em] uppercase">UMBRELLA.CO</p>
+                <p className="text-xs text-ivory/70 leading-relaxed max-w-xs">
+                  Independent contemporary fashion label exploring considered silhouettes, heavyweight combed cotton, and individual perspective.
+                </p>
+              </div>
+
+              <div className="space-y-3 text-xs uppercase tracking-[0.16em]">
+                <p className="text-ivory/40 font-semibold">Collections</p>
+                <button type="button" onClick={() => navigateTo('new')} className="block hover:text-lavender transition">New Arrivals</button>
+                <button type="button" onClick={() => navigateTo('core')} className="block hover:text-lavender transition">Core Collection</button>
+                <button type="button" onClick={() => navigateTo('unwearable')} className="block hover:text-lavender transition">Unwearable Series</button>
+                <button type="button" onClick={() => navigateTo('about')} className="block hover:text-lavender transition">Brand Philosophy</button>
+              </div>
+
+              <div className="space-y-3 text-xs uppercase tracking-[0.16em]">
+                <p className="text-ivory/40 font-semibold">Client Care</p>
+                <button type="button" onClick={() => navigateTo('track')} className="block text-lavender hover:text-ivory transition">
+                  Track Your Order Live
+                </button>
+                <button type="button" onClick={() => navigateTo('account')} className="block hover:text-lavender transition">
+                  Customer Account
+                </button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'size-guide')} className="block hover:text-lavender transition">
+                  Unisex Size Guide
+                </button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'shipping')} className="block hover:text-lavender transition">
+                  Shipping & Delivery
+                </button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'returns')} className="block hover:text-lavender transition">
+                  Returns & Exchanges
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs uppercase tracking-[0.16em]">
+                <p className="text-ivory/40 font-semibold">Policies & Contact</p>
+                <button type="button" onClick={() => navigateTo('legal', null, 'contact')} className="block hover:text-lavender transition">
+                  Contact Studio
+                </button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'privacy')} className="block hover:text-lavender transition">
+                  Privacy Policy
+                </button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'terms')} className="block hover:text-lavender transition">
+                  Terms & Conditions
+                </button>
+                <p className="text-ivory/50 pt-2 normal-case tracking-normal">{cms.support_email}</p>
+              </div>
+            </div>
+
+            <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ivory/50">
+              <p>© {new Date().getFullYear()} UMBRELLA.CO. All rights reserved.</p>
+              <button
+                type="button"
+                onClick={() => navigateTo('admin')}
+                className="uppercase tracking-[0.18em] text-ivory/60 hover:text-ivory transition"
+              >
+                Owner Admin Dashboard
+              </button>
+            </div>
+          </footer>
+
+          {/* Slide-Over Cart Drawer */}
+          {cartDrawerOpen && (
+            <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs">
+              <div className="w-full max-w-md bg-ivory h-full flex flex-col justify-between p-6 shadow-2xl">
+                <div className="flex items-center justify-between pb-4 border-b border-obsidian/10">
+                  <h2 className="font-editorial text-2xl">Shopping Bag ({cart.reduce((s, i) => s + i.quantity, 0)})</h2>
+                  <button type="button" onClick={() => setCartDrawerOpen(false)} className="text-xs uppercase tracking-widest">
+                    Close
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto py-4 space-y-4">
+                  {cart.length === 0 ? (
+                    <div className="text-center py-20 space-y-4">
+                      <p className="text-sm text-obsidian/60">Your bag is currently empty.</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCartDrawerOpen(false);
+                          navigateTo('core');
+                        }}
+                        className="px-6 py-3 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest"
+                      >
+                        Explore Core Collection
+                      </button>
+                    </div>
+                  ) : (
+                    cart.map((item) => (
+                      <div key={item.variant_id} className="flex gap-4 bg-white p-3.5 rounded-2xl border border-obsidian/10">
+                        <img src={item.image} alt={item.name} className="w-20 h-24 object-cover rounded-xl bg-stone/30" />
+                        <div className="flex-1 flex flex-col justify-between">
+                          <div>
+                            <p className="text-sm font-medium">{item.name}</p>
+                            <p className="text-xs text-obsidian/60">{item.colour} · Size {item.size}</p>
+                            <p className="text-xs font-semibold mt-1">{formatINR(item.price)}</p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => updateCartQty(item.variant_id, -1)}
+                              className="w-7 h-7 rounded-lg border border-obsidian/20 text-xs"
+                            >
+                              −
+                            </button>
+                            <span className="text-xs font-medium">{item.quantity}</span>
+                            <button
+                              type="button"
+                              onClick={() => updateCartQty(item.variant_id, 1)}
+                              className="w-7 h-7 rounded-lg border border-obsidian/20 text-xs"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {cart.length > 0 && (
+                  <div className="pt-4 border-t border-obsidian/10 space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-obsidian/70">Subtotal</span>
+                      <span className="font-semibold">{formatINR(cartSubtotal)}</span>
+                    </div>
+                    <p className="text-[11px] text-obsidian/60">
+                      {cartSubtotal >= 2999
+                        ? 'Complimentary express shipping unlocked.'
+                        : `Add ${formatINR(2999 - cartSubtotal)} more for free shipping.`}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCartDrawerOpen(false);
+                          navigateTo('cart');
+                        }}
+                        className="py-3 rounded-xl border border-obsidian text-xs uppercase tracking-widest font-medium"
+                      >
+                        View Bag
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCartDrawerOpen(false);
+                          navigateTo('checkout');
+                        }}
+                        className="py-3 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest font-medium"
+                      >
+                        Checkout
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Toast Notification */}
+          {toastMsg && (
+            <div className="fixed bottom-5 right-5 z-50 bg-obsidian text-ivory px-5 py-3 rounded-xl shadow-xl text-xs tracking-wide border border-white/15">
+              {toastMsg}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // HOMEPAGE (8-SECTION BRAND STRATEGY STRUCTURE)
+    // =========================================================================
+    function HomePage({ cms, products, onSelectProduct, onNavigate }) {
+      const coreProducts = products.filter((p) => p.collection_slug === 'core-collection').slice(0, 4);
+      const unwearableProducts = products.filter((p) => p.collection_slug === 'unwearable-series').slice(0, 3);
+      const [nlEmail, setNlEmail] = useState('');
+      const [nlDone, setNlDone] = useState(false);
+
+      const handleNewsletter = async (e) => {
+        e.preventDefault();
+        if (!nlEmail.trim()) return;
+        try {
+          await supabaseClient.from('newsletter_subscribers').insert({ email: nlEmail.trim() });
+        } catch (err) {}
+        setNlDone(true);
+        setNlEmail('');
+      };
+
+      return (
+        <div>
+          {/* 1. Hero Section */}
+          <section className="relative min-h-[78vh] sm:min-h-[86vh] flex items-end bg-obsidian text-ivory overflow-hidden">
+            {cms.hero_video ? (
+              <video
+                src={cms.hero_video}
+                poster={cms.hero_image}
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="absolute inset-0 w-full h-full object-cover opacity-75"
+              />
+            ) : (
+              <img
+                src={cms.hero_image}
+                alt="UMBRELLA.CO Editorial Campaign"
+                className="absolute inset-0 w-full h-full object-cover opacity-75 animate-ken-burns"
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/45 to-transparent" />
+
+            <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-8 pb-14 sm:pb-24 animate-reveal">
+              <div className="max-w-2xl space-y-5">
+                <p className="text-xs uppercase tracking-[0.26em] text-stone">UMBRELLA.CO · CONTEMPORARY ARCHIVE</p>
+                <h1 className="font-editorial text-4xl sm:text-6xl lg:text-7xl font-normal leading-[1.05]">
+                  {cms.hero_headline}
+                </h1>
+                <p className="text-sm sm:text-base text-ivory/80 leading-relaxed max-w-lg">
+                  {cms.hero_subtext}
+                </p>
+                <div className="pt-2 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('core')}
+                    className="px-7 py-3.5 rounded-xl bg-ivory text-obsidian hover:bg-stone text-xs uppercase tracking-[0.2em] font-semibold transition"
+                  >
+                    {cms.hero_cta}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('unwearable')}
+                    className="px-7 py-3.5 rounded-xl border border-ivory/40 text-ivory hover:bg-white/10 text-xs uppercase tracking-[0.2em] transition"
+                  >
+                    Unwearable Series
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Featured Core Collection */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-8 py-20 space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.22em] text-obsidian/50 mb-2">The Core Collection</p>
+                <h2 className="font-editorial text-3xl sm:text-5xl">The pieces you come back to.</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('core')}
+                className="text-xs uppercase tracking-[0.2em] underline underline-offset-4 self-start sm:self-auto"
+              >
+                View All Core Pieces
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {(coreProducts.length > 0 ? coreProducts : products.slice(0, 3)).map((product) => (
+                <ProductCard key={product.id || product.sku} product={product} onSelect={() => onSelectProduct(product)} />
+              ))}
+            </div>
+          </section>
+
+          {/* 3. Brand Philosophy I */}
+          <section className="bg-stone/35 border-y border-obsidian/10 py-20 px-4 sm:px-8">
+            <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
+              <div className="md:col-span-5">
+                <p className="text-xs uppercase tracking-[0.22em] text-olive mb-3">Material & Construction</p>
+                <h2 className="font-editorial text-3xl sm:text-5xl leading-tight">{cms.philosophy_1_title}</h2>
+              </div>
+              <div className="md:col-span-7 space-y-4 text-sm sm:text-base text-obsidian/80 leading-relaxed">
+                <p>{cms.philosophy_1_body}</p>
+                <p className="text-xs uppercase tracking-[0.18em] text-obsidian/60 pt-2">
+                  220–240 GSM Combed Cotton · Double Bio-Washed · Unisex Proportions
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* 4. Unwearable Series Editorial Showcase */}
+          <section className="bg-obsidian text-ivory py-24 px-4 sm:px-8">
+            <div className="max-w-7xl mx-auto space-y-12">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.24em] text-lavender mb-2">Limited Releases</p>
+                  <h2 className="font-editorial text-3xl sm:text-5xl">For the ones who see it differently.</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('unwearable')}
+                  className="px-5 py-2.5 rounded-xl border border-ivory/30 text-xs uppercase tracking-[0.2em] hover:bg-ivory hover:text-obsidian transition self-start sm:self-auto"
+                >
+                  Enter Unwearable Series
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {(unwearableProducts.length > 0 ? unwearableProducts : products.slice(0, 3)).map((product) => (
+                  <div
+                    key={product.id || product.sku}
+                    onClick={() => onSelectProduct(product)}
+                    className="cursor-pointer group space-y-4"
+                  >
+                    <div className="aspect-[3/4] rounded-2xl overflow-hidden bg-white/5 border border-white/10">
+                      <img
+                        src={product.images?.[0]}
+                        alt={product.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium">{product.name}</p>
+                        <p className="text-xs text-ivory/60">{product.gsm} · {product.fit}</p>
+                      </div>
+                      <p className="text-sm font-semibold">{formatINR(product.price)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* 5. Product Quality Breakdown */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-8 py-20 space-y-10">
+            <div>
+              <p className="text-xs uppercase tracking-[0.22em] text-obsidian/50 mb-2">Verified Specifications</p>
+              <h2 className="font-editorial text-3xl sm:text-5xl">Feel the difference.</h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[
+                { title: '100% Combed Cotton', detail: 'Long-staple yarn knitted to 220 GSM and 240 GSM weights for clean structural drape without stiffness.' },
+                { title: 'Double Bio-Washed', detail: 'Enzyme-treated fabric surface for a smooth, lint-free handfeel that resists pilling over time.' },
+                { title: 'High-Density Print', detail: 'Precision DTF and tonal applications tested for wash durability and crisp graphic edges.' },
+                { title: 'Unisex Grading', detail: 'Balanced shoulder drop and torso length engineered across XS to XXL for versatile styling.' }
+              ].map((spec, idx) => (
+                <div key={idx} className="bg-white border border-obsidian/10 rounded-2xl p-6 space-y-2.5">
+                  <span className="text-[11px] font-mono text-petrol">0{idx + 1}</span>
+                  <h3 className="font-editorial text-2xl">{spec.title}</h3>
+                  <p className="text-xs text-obsidian/70 leading-relaxed">{spec.detail}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 6. Brand Philosophy II */}
+          <section className="max-w-4xl mx-auto px-4 sm:px-8 py-12 text-center space-y-4">
+            <h2 className="font-editorial text-3xl sm:text-5xl">{cms.philosophy_2_title}</h2>
+            <p className="text-sm sm:text-base text-obsidian/75 leading-relaxed max-w-2xl mx-auto">
+              {cms.philosophy_2_body}
+            </p>
+          </section>
+
+          {/* 7. Community & Newsletter */}
+          <section className="max-w-5xl mx-auto px-4 sm:px-8 pt-10">
+            <div className="bg-petrol text-ivory rounded-3xl p-8 sm:p-14 text-center space-y-5">
+              <p className="text-xs uppercase tracking-[0.24em] text-lavender">Private Dispatch</p>
+              <h2 className="font-editorial text-3xl sm:text-5xl">Stay under the radar. Never out of perspective.</h2>
+              <p className="text-xs sm:text-sm text-ivory/80 max-w-lg mx-auto">
+                Receive quiet notifications ahead of new Core restocks and limited Unwearable Series drops.
+              </p>
+              {nlDone ? (
+                <p className="text-sm font-medium text-lavender pt-2">You are on the dispatch list.</p>
+              ) : (
+                <form onSubmit={handleNewsletter} className="max-w-md mx-auto flex flex-col sm:flex-row gap-2.5 pt-2">
+                  <input
+                    type="email"
+                    required
+                    value={nlEmail}
+                    onChange={(e) => setNlEmail(e.target.value)}
+                    placeholder="Enter your email address"
+                    className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-sm text-ivory placeholder:text-ivory/50 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="px-6 py-3 rounded-xl bg-ivory text-obsidian text-xs uppercase tracking-widest font-semibold hover:bg-stone transition"
+                  >
+                    Join
+                  </button>
+                </form>
+              )}
+            </div>
+          </section>
+        </div>
+      );
+    }
+
+    function ProductCard({ product, onSelect }) {
+      const primaryColour = product.variants?.[0]?.colour || 'Black';
+      const primaryHex = product.variants?.[0]?.colour_hex || '#0D0D0D';
+      return (
+        <div onClick={onSelect} className="cursor-pointer group space-y-3.5">
+          <div className="aspect-[3/4] rounded-2xl overflow-hidden bg-stone/25 relative">
+            <img
+              src={product.images?.[0]}
+              alt={product.name}
+              className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+            />
+            {product.compare_at_price && product.compare_at_price > product.price && (
+              <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-obsidian text-ivory text-[10px] uppercase tracking-widest">
+                Archive Offer
+              </span>
+            )}
+          </div>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-medium group-hover:underline underline-offset-4">{product.name}</h3>
+              <div className="flex items-center gap-2 mt-1 text-xs text-obsidian/60">
+                <span className="w-2.5 h-2.5 rounded-full border border-obsidian/20" style={{ backgroundColor: primaryHex }} />
+                <span>{primaryColour} · {product.gsm}</span>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-sm font-semibold">{formatINR(product.price)}</p>
+              {product.compare_at_price && product.compare_at_price > product.price && (
+                <p className="text-xs text-obsidian/45 line-through">{formatINR(product.compare_at_price)}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // COLLECTION PAGE
+    // =========================================================================
+    function CollectionPage({ mode, products, onSelectProduct }) {
+      const [sizeFilter, setSizeFilter] = useState('ALL');
+      const [sortBy, setSortBy] = useState('featured');
+
+      const titleMap = {
+        core: { eyebrow: 'The Core Collection', title: 'Everyday Wardrobe Foundations', desc: 'Clean silhouettes, restrained branding, and heavyweight double bio-washed combed cotton.' },
+        unwearable: { eyebrow: 'The Unwearable Series', title: 'Expressive Limited Releases', desc: 'Distinctive visual concepts and drop-based storytelling.' },
+        new: { eyebrow: 'Latest Archive', title: 'New Arrivals', desc: 'Recent additions across Core Collection and Unwearable Series.' }
+      };
+      const meta = titleMap[mode] || titleMap.core;
+
+      const filtered = useMemo(() => {
+        let list = [...products];
+        if (mode === 'core') list = list.filter((p) => p.collection_slug === 'core-collection');
+        if (mode === 'unwearable') list = list.filter((p) => p.collection_slug === 'unwearable-series');
+        if (sizeFilter !== 'ALL') {
+          list = list.filter((p) => (p.variants || []).some((v) => v.size === sizeFilter && v.stock_quantity > 0));
+        }
+        if (sortBy === 'price-asc') list.sort((a, b) => Number(a.price) - Number(b.price));
+        if (sortBy === 'price-desc') list.sort((a, b) => Number(b.price) - Number(a.price));
+        return list;
+      }, [products, mode, sizeFilter, sortBy]);
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 space-y-10">
+          <div className="max-w-2xl space-y-3">
+            <p className="text-xs uppercase tracking-[0.22em] text-obsidian/55">{meta.eyebrow}</p>
+            <h1 className="font-editorial text-4xl sm:text-6xl">{meta.title}</h1>
+            <p className="text-sm text-obsidian/75 leading-relaxed">{meta.desc}</p>
+          </div>
+
+          {/* Filter & Sort Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-obsidian/10">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs uppercase tracking-widest text-obsidian/50 mr-1">Size:</span>
+              {['ALL', ...ALL_SIZES].map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSizeFilter(s)}
+                  className={`px-3 py-1.5 rounded-lg text-xs uppercase tracking-wider transition ${
+                    sizeFilter === s ? 'bg-obsidian text-ivory' : 'bg-white border border-obsidian/15 hover:border-obsidian'
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="px-3.5 py-2 rounded-xl bg-white border border-obsidian/15 text-xs uppercase tracking-wider"
+            >
+              <option value="featured">Sort: Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="py-20 text-center text-sm text-obsidian/60">
+              No pieces match the selected filter. Try clearing the size filter.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {filtered.map((p) => (
+                <ProductCard key={p.id || p.sku} product={p} onSelect={() => onSelectProduct(p)} />
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // PRODUCT DETAIL PAGE (PDP)
+    // =========================================================================
+    function ProductDetailPage({ product, allProducts, onAddToCart, onSelectProduct, onOpenSizeGuide }) {
+      const [activeImgIdx, setActiveImgIdx] = useState(0);
+      const [selectedSize, setSelectedSize] = useState('');
+      const [pincode, setPincode] = useState('');
+      const [pincodeStatus, setPincodeStatus] = useState('');
+
+      useEffect(() => {
+        setActiveImgIdx(0);
+        setSelectedSize('');
+        setPincodeStatus('');
+      }, [product]);
+
+      const variants = product.variants || [];
+      const activeVariant = variants.find((v) => v.size === selectedSize) || null;
+      const primaryColour = variants[0]?.colour || 'Black';
+      const primaryHex = variants[0]?.colour_hex || '#0D0D0D';
+      const viewLabels = ['Front View', 'Back View', 'Close-up Detail', 'Lookbook'];
+
+      const checkPincode = () => {
+        if (!/^\d{6}$/.test(pincode.trim())) {
+          setPincodeStatus('Please enter a valid 6-digit Indian PIN code.');
+          return;
+        }
+        setPincodeStatus(`Express tracked delivery available to ${pincode} (3–5 business days).`);
+      };
+
+      const related = allProducts.filter((p) => p.sku !== product.sku).slice(0, 3);
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 space-y-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+            {/* Gallery */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="aspect-[3/4] rounded-3xl overflow-hidden bg-stone/25 relative">
+                <img
+                  src={product.images?.[activeImgIdx] || product.images?.[0]}
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                />
+                <span className="absolute bottom-4 left-4 px-3 py-1 rounded-full bg-ivory/90 text-obsidian text-[11px] uppercase tracking-widest">
+                  {viewLabels[activeImgIdx] || `View ${activeImgIdx + 1}`}
+                </span>
+              </div>
+              {product.images && product.images.length > 1 && (
+                <div className="grid grid-cols-4 gap-3">
+                  {product.images.map((img, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveImgIdx(idx)}
+                      className={`aspect-[3/4] rounded-xl overflow-hidden border-2 transition ${
+                        activeImgIdx === idx ? 'border-obsidian' : 'border-transparent opacity-65 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={img} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Product Details */}
+            <div className="lg:col-span-5 space-y-7">
+              <div className="space-y-2">
+                <p className="text-xs uppercase tracking-[0.22em] text-obsidian/55">
+                  {product.collection_slug === 'unwearable-series' ? 'The Unwearable Series' : 'The Core Collection'} · Unisex
+                </p>
+                <h1 className="font-editorial text-3xl sm:text-5xl">{product.name}</h1>
+                <div className="flex items-baseline gap-3 pt-1">
+                  <span className="text-xl font-semibold">{formatINR(product.price)}</span>
+                  {product.compare_at_price && product.compare_at_price > product.price && (
+                    <span className="text-sm text-obsidian/45 line-through">{formatINR(product.compare_at_price)}</span>
+                  )}
+                  <span className="text-xs text-obsidian/55">Inclusive of all taxes</span>
+                </div>
+              </div>
+
+              <p className="text-sm text-obsidian/80 leading-relaxed">{product.description}</p>
+
+              {/* Colour */}
+              <div className="space-y-2">
+                <p className="text-xs uppercase tracking-widest text-obsidian/60">
+                  Colour: <span className="text-obsidian font-semibold">{primaryColour}</span>
+                </p>
+                <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-obsidian/15">
+                  <span className="w-4 h-4 rounded-full border border-obsidian/20" style={{ backgroundColor: primaryHex }} />
+                  <span className="text-xs font-medium">{primaryColour}</span>
+                </div>
+              </div>
+
+              {/* Unisex Size Selector */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs uppercase tracking-widest text-obsidian/60">Select Unisex Size</span>
+                  <button
+                    type="button"
+                    onClick={onOpenSizeGuide}
+                    className="text-xs uppercase tracking-widest underline underline-offset-4 text-petrol font-medium"
+                  >
+                    Unisex Size Guide
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  {ALL_SIZES.map((s) => {
+                    const v = variants.find((item) => item.size === s);
+                    const inStock = v && v.stock_quantity > 0;
+                    const isSelected = selectedSize === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={!inStock}
+                        onClick={() => setSelectedSize(s)}
+                        className={`py-3 rounded-xl text-xs font-semibold uppercase tracking-wider border transition ${
+                          isSelected
+                            ? 'bg-obsidian text-ivory border-obsidian'
+                            : inStock
+                            ? 'bg-white text-obsidian border-obsidian/20 hover:border-obsidian'
+                            : 'bg-stone/20 text-obsidian/30 border-obsidian/10 line-through cursor-not-allowed'
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
+                </div>
+                {activeVariant && (
+                  <p className="text-xs text-olive font-medium">
+                    {activeVariant.stock_quantity <= 5
+                      ? `Only ${activeVariant.stock_quantity} left in ${selectedSize}`
+                      : `In stock (${selectedSize}) — Ready to process`}
+                  </p>
+                )}
+              </div>
+
+              {/* Add to Bag CTA */}
+              <button
+                type="button"
+                onClick={() => onAddToCart(product, activeVariant, 1)}
+                className="w-full py-4 rounded-2xl bg-obsidian text-ivory hover:bg-obsidian/90 text-xs uppercase tracking-[0.22em] font-semibold transition shadow-sm"
+              >
+                {selectedSize ? `Add to Bag — ${formatINR(product.price)}` : 'Select a Size'}
+              </button>
+
+              {/* Delivery PIN Code Checker */}
+              <div className="bg-white border border-obsidian/10 rounded-2xl p-4 space-y-2.5">
+                <p className="text-xs uppercase tracking-widest text-obsidian/60 font-medium">Check Delivery & Live Tracking</p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value)}
+                    placeholder="Enter 6-digit PIN code"
+                    className="flex-1 px-3.5 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-xs focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={checkPincode}
+                    className="px-4 py-2.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-wider font-medium"
+                  >
+                    Check
+                  </button>
+                </div>
+                {pincodeStatus && <p className="text-xs text-petrol">{pincodeStatus}</p>}
+              </div>
+
+              {/* Garment Specifications */}
+              <div className="border-t border-obsidian/10 pt-5 space-y-3 text-xs">
+                <div className="flex justify-between py-1 border-b border-obsidian/5">
+                  <span className="text-obsidian/55 uppercase tracking-wider">Fabric & Weight</span>
+                  <span className="font-medium">{product.fabric_composition} · {product.gsm}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-obsidian/5">
+                  <span className="text-obsidian/55 uppercase tracking-wider">Finish & Print</span>
+                  <span className="font-medium">{product.wash_treatment} · {product.print_technique}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-obsidian/5">
+                  <span className="text-obsidian/55 uppercase tracking-wider">Silhouette Fit</span>
+                  <span className="font-medium">{product.fit}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-obsidian/5">
+                  <span className="text-obsidian/55 uppercase tracking-wider">Model Reference</span>
+                  <span className="font-medium">{product.model_reference || 'Unisex Relaxed Drape'}</span>
+                </div>
+                <div className="pt-1 text-obsidian/70 leading-relaxed">
+                  <span className="uppercase tracking-wider text-obsidian/55 block mb-1">Care Instructions</span>
+                  {product.care_instructions}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Related Pieces */}
+          {related.length > 0 && (
+            <div className="pt-10 border-t border-obsidian/10 space-y-8">
+              <h2 className="font-editorial text-3xl">Complete the Archive</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+                {related.map((p) => (
+                  <ProductCard key={p.id || p.sku} product={p} onSelect={() => onSelectProduct(p)} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // FULL CART PAGE
+    // =========================================================================
+    function FullCartPage({
+      cart,
+      onUpdateQty,
+      subtotal,
+      discount,
+      shipping,
+      total,
+      couponCode,
+      setCouponCode,
+      appliedCoupon,
+      onApplyCoupon,
+      onCheckout,
+      onContinueShopping
+    }) {
+      if (cart.length === 0) {
+        return (
+          <div className="max-w-2xl mx-auto px-4 py-24 text-center space-y-5">
+            <h1 className="font-editorial text-4xl">Your Shopping Bag is Empty</h1>
+            <p className="text-sm text-obsidian/65">Explore our Core Collection and limited Unwearable Series releases.</p>
+            <button
+              type="button"
+              onClick={onContinueShopping}
+              className="px-7 py-3.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest font-semibold"
+            >
+              Explore Collection
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-14 space-y-8">
+          <h1 className="font-editorial text-4xl sm:text-5xl">Shopping Bag</h1>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div className="lg:col-span-7 space-y-4">
+              {cart.map((item) => (
+                <div key={item.variant_id} className="flex gap-4 bg-white p-4 rounded-2xl border border-obsidian/10">
+                  <img src={item.image} alt={item.name} className="w-24 h-28 object-cover rounded-xl bg-stone/30" />
+                  <div className="flex-1 flex flex-col justify-between">
+                    <div className="flex justify-between gap-2">
+                      <div>
+                        <p className="font-medium text-base">{item.name}</p>
+                        <p className="text-xs text-obsidian/60 mt-0.5">{item.colour} · Size {item.size}</p>
+                      </div>
+                      <p className="font-semibold text-sm">{formatINR(item.price * item.quantity)}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={() => onUpdateQty(item.variant_id, -1)} className="w-8 h-8 rounded-lg border border-obsidian/20">−</button>
+                      <span className="text-xs font-semibold">{item.quantity}</span>
+                      <button type="button" onClick={() => onUpdateQty(item.variant_id, 1)} className="w-8 h-8 rounded-lg border border-obsidian/20">+</button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="lg:col-span-5 bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-6 h-fit">
+              <h2 className="font-editorial text-2xl">Order Summary</h2>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value)}
+                  placeholder="Promo code (e.g. UMBRELLA10)"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-xs uppercase"
+                />
+                <button
+                  type="button"
+                  onClick={onApplyCoupon}
+                  className="px-4 py-2.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-wider font-medium"
+                >
+                  Apply
+                </button>
+              </div>
+              {appliedCoupon && (
+                <p className="text-xs text-olive font-medium">Applied: {appliedCoupon.code} (−{formatINR(discount)})</p>
+              )}
+
+              <div className="space-y-2.5 text-sm border-t border-obsidian/10 pt-4">
+                <div className="flex justify-between">
+                  <span className="text-obsidian/65">Subtotal</span>
+                  <span>{formatINR(subtotal)}</span>
+                </div>
+                {discount > 0 && (
+                  <div className="flex justify-between text-olive">
+                    <span>Discount</span>
+                    <span>−{formatINR(discount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-obsidian/65">Shipping</span>
+                  <span>{shipping === 0 ? 'Complimentary' : formatINR(shipping)}</span>
+                </div>
+                <div className="flex justify-between text-base font-semibold border-t border-obsidian/10 pt-3">
+                  <span>Total</span>
+                  <span>{formatINR(total)}</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onCheckout}
+                className="w-full py-4 rounded-2xl bg-obsidian text-ivory text-xs uppercase tracking-[0.2em] font-semibold hover:bg-obsidian/90 transition"
+              >
+                Proceed to Checkout
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // CHECKOUT PAGE (LIVE RAZORPAY + COD + ATOMIC SUPABASE ORDER CREATION)
+    // =========================================================================
+    function CheckoutPage({
+      cart,
+      subtotal,
+      discount,
+      shipping,
+      total,
+      appliedCoupon,
+      sessionUser,
+      cms,
+      showToast,
+      onOrderSuccess
+    }) {
+      const [fullName, setFullName] = useState(sessionUser?.user_metadata?.full_name || '');
+      const [email, setEmail] = useState(sessionUser?.email || '');
+      const [phone, setPhone] = useState(sessionUser?.user_metadata?.phone || '');
+      const [line1, setLine1] = useState('');
+      const [line2, setLine2] = useState('');
+      const [city, setCity] = useState('');
+      const [stateName, setStateName] = useState('');
+      const [pincode, setPincode] = useState('');
+      const [paymentMethod, setPaymentMethod] = useState('RAZORPAY');
+      const [submitting, setSubmitting] = useState(false);
+
+      const persistOrderToSupabase = async (payMethod, payStatus, rzpPaymentId = '') => {
+        const orderNum = `UMB-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+        const shippingAddress = { line1, line2, city, state: stateName, pincode };
+        const itemsPayload = cart.map((item) => ({
+          product_id: item.product_id,
+          variant_id: item.variant_id,
+          variant_sku: item.variant_sku,
+          name: item.name,
+          colour: item.colour,
+          size: item.size,
+          price: item.price,
+          quantity: item.quantity
+        }));
+
+        // Try atomic RPC first, fallback to direct insert if seed items are used
+        let createdOrder = null;
+        try {
+          const { data, error } = await supabaseClient.rpc('place_storefront_order', {
+            p_order_number: orderNum,
+            p_auth_user_id: sessionUser?.id || null,
+            p_customer_name: fullName.trim(),
+            p_customer_email: email.trim(),
+            p_customer_phone: phone.trim(),
+            p_shipping_address: shippingAddress,
+            p_items: itemsPayload,
+            p_subtotal: subtotal,
+            p_discount_code: appliedCoupon?.code || '',
+            p_discount_amount: discount,
+            p_shipping_amount: shipping,
+            p_total_amount: total,
+            p_payment_method: payMethod,
+            p_payment_status: payStatus,
+            p_razorpay_order_id: '',
+            p_razorpay_payment_id: rzpPaymentId
+          });
+          if (error) throw error;
+          createdOrder = {
+            id: data?.id,
+            order_number: orderNum,
+            customer_name: fullName.trim(),
+            customer_email: email.trim(),
+            customer_phone: phone.trim(),
+            shipping_address: shippingAddress,
+            items: itemsPayload,
+            subtotal,
+            discount_amount: discount,
+            shipping_amount: shipping,
+            total_amount: total,
+            payment_method: payMethod,
+            payment_status: payStatus,
+            fulfilment_status: 'Awaiting Supplier Processing',
+            courier_partner: '',
+            tracking_number: '',
+            tracking_url: '',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          };
+        } catch (rpcErr) {
+          console.warn('Fallback direct order insert:', rpcErr);
+          const { data: insData, error: insErr } = await supabaseClient
+            .from('orders')
+            .insert({
+              order_number: orderNum,
+              auth_user_id: sessionUser?.id || null,
+              customer_name: fullName.trim(),
+              customer_email: email.trim(),
+              customer_phone: phone.trim(),
+              shipping_address: shippingAddress,
+              items: itemsPayload,
+              subtotal,
+              discount_code: appliedCoupon?.code || '',
+              discount_amount: discount,
+              shipping_amount: shipping,
+              total_amount: total,
+              payment_method: payMethod,
+              payment_status: payStatus,
+              razorpay_payment_id: rzpPaymentId,
+              fulfilment_status: 'Awaiting Supplier Processing'
+            })
+            .select()
+            .single();
+          if (insErr) throw insErr;
+          createdOrder = insData;
+        }
+
+        return createdOrder;
+      };
+
+      const handlePlaceOrder = async (e) => {
+        e.preventDefault();
+        if (cart.length === 0) return;
+        if (!/^\d{10}$/.test(phone.replace(/\D/g, '').slice(-10))) {
+          showToast('Please enter a valid 10-digit mobile number for live SMS/tracking updates.');
+          return;
+        }
+        if (!/^\d{6}$/.test(pincode.trim())) {
+          showToast('Please enter a valid 6-digit PIN code.');
+          return;
+        }
+
+        setSubmitting(true);
+        try {
+          if (paymentMethod === 'COD') {
+            const orderObj = await persistOrderToSupabase('COD', 'COD_PENDING', '');
+            showToast(`Order ${orderObj.order_number} confirmed!`);
+            onOrderSuccess(orderObj);
+          } else {
+            const rzpKey = cms.razorpay_key_id || DEFAULT_RAZORPAY_KEY;
+            if (!window.Razorpay) {
+              throw new Error('Razorpay checkout script failed to load. Please refresh and try again.');
+            }
+            const options = {
+              key: rzpKey,
+              amount: Math.round(total * 100),
+              currency: 'INR',
+              name: 'UMBRELLA.CO',
+              description: 'Contemporary Clothing Order',
+              prefill: {
+                name: fullName.trim(),
+                email: email.trim(),
+                contact: phone.trim()
+              },
+              theme: { color: '#0D0D0D' },
+              handler: async function (response) {
+                try {
+                  const orderObj = await persistOrderToSupabase('RAZORPAY', 'PAID', response.razorpay_payment_id || '');
+                  showToast(`Payment verified! Order ${orderObj.order_number} confirmed.`);
+                  onOrderSuccess(orderObj);
+                } catch (saveErr) {
+                  console.error(saveErr);
+                  showToast('Payment received, saving order record...');
+                } finally {
+                  setSubmitting(false);
+                }
+              },
+              modal: {
+                ondismiss: function () {
+                  setSubmitting(false);
+                  showToast('Payment window closed.');
+                }
+              }
+            };
+            const rzp = new window.Razorpay(options);
+            rzp.open();
+            return;
+          }
+        } catch (err) {
+          console.error('Checkout error:', err);
+          showToast(err.message || 'Unable to place order. Please check details and try again.');
+        } finally {
+          if (paymentMethod === 'COD') setSubmitting(false);
+        }
+      };
+
+      return (
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-14">
+          <h1 className="font-editorial text-4xl sm:text-5xl mb-8">Checkout</h1>
+          <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div className="lg:col-span-7 space-y-6 bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8">
+              <div className="space-y-4">
+                <h2 className="font-editorial text-2xl">1. Contact & Live Tracking Details</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">Full Name *</label>
+                    <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">10-Digit Mobile (For Tracking) *</label>
+                    <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">Email Address *</label>
+                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-4 border-t border-obsidian/10">
+                <h2 className="font-editorial text-2xl">2. Shipping Address</h2>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">Address Line 1 *</label>
+                  <input type="text" required value={line1} onChange={(e) => setLine1(e.target.value)} placeholder="House / Flat / Building / Street" className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">Landmark / Area</label>
+                  <input type="text" value={line2} onChange={(e) => setLine2(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">City *</label>
+                    <input type="text" required value={city} onChange={(e) => setCity(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">State *</label>
+                    <input type="text" required value={stateName} onChange={(e) => setStateName(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">PIN Code *</label>
+                    <input type="text" required maxLength={6} value={pincode} onChange={(e) => setPincode(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-4 border-t border-obsidian/10">
+                <h2 className="font-editorial text-2xl">3. Payment Method</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('RAZORPAY')}
+                    className={`p-4 rounded-2xl border text-left transition ${
+                      paymentMethod === 'RAZORPAY' ? 'border-obsidian bg-obsidian text-ivory' : 'border-obsidian/15 bg-ivory'
+                    }`}
+                  >
+                    <p className="text-xs uppercase tracking-widest font-semibold">Pay Online (Razorpay)</p>
+                    <p className={`text-xs mt-1 ${paymentMethod === 'RAZORPAY' ? 'text-ivory/75' : 'text-obsidian/60'}`}>
+                      UPI, GPay, PhonePe, Cards & Netbanking
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('COD')}
+                    className={`p-4 rounded-2xl border text-left transition ${
+                      paymentMethod === 'COD' ? 'border-obsidian bg-obsidian text-ivory' : 'border-obsidian/15 bg-ivory'
+                    }`}
+                  >
+                    <p className="text-xs uppercase tracking-widest font-semibold">Cash on Delivery</p>
+                    <p className={`text-xs mt-1 ${paymentMethod === 'COD' ? 'text-ivory/75' : 'text-obsidian/60'}`}>
+                      Pay in cash or UPI upon doorstep delivery
+                    </p>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Summary Column */}
+            <div className="lg:col-span-5 bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-5 h-fit">
+              <h2 className="font-editorial text-2xl">Your Archive Order</h2>
+              <div className="divide-y divide-obsidian/10">
+                {cart.map((item) => (
+                  <div key={item.variant_id} className="py-3 flex justify-between text-sm">
+                    <div>
+                      <p className="font-medium">{item.name}</p>
+                      <p className="text-xs text-obsidian/60">{item.colour} · {item.size} × {item.quantity}</p>
+                    </div>
+                    <p className="font-medium">{formatINR(item.price * item.quantity)}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="border-t border-obsidian/10 pt-4 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-obsidian/65">Subtotal</span>
+                  <span>{formatINR(subtotal)}</span>
+                </div>
+                {discount > 0 && (
+                  <div className="flex justify-between text-olive">
+                    <span>Coupon ({appliedCoupon?.code})</span>
+                    <span>−{formatINR(discount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-obsidian/65">Shipping</span>
+                  <span>{shipping === 0 ? 'Free' : formatINR(shipping)}</span>
+                </div>
+                <div className="flex justify-between text-base font-semibold pt-2 border-t border-obsidian/10">
+                  <span>Total Payable</span>
+                  <span>{formatINR(total)}</span>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-4 rounded-2xl bg-obsidian text-ivory text-xs uppercase tracking-[0.2em] font-semibold hover:bg-obsidian/90 transition disabled:opacity-50"
+              >
+                {submitting
+                  ? 'Processing Order...'
+                  : paymentMethod === 'RAZORPAY'
+                  ? `Pay ${formatINR(total)} via Razorpay`
+                  : `Confirm COD Order — ${formatINR(total)}`}
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // GUEST & PUBLIC LIVE ORDER TRACKING PAGE
+    // =========================================================================
+    function GuestOrderTrackingPage({
+      orderNumber,
+      setOrderNumber,
+      contact,
+      setContact,
+      trackedOrder,
+      lastPlacedOrder,
+      errorMsg,
+      isLoading,
+      onLookup,
+      showToast,
+      onNavigate
+    }) {
+      const displayOrder = trackedOrder || lastPlacedOrder;
+
+      return (
+        <div className="max-w-4xl mx-auto px-4 sm:px-8 py-14 space-y-10">
+          <div className="space-y-3">
+            <p className="text-xs uppercase tracking-[0.22em] text-petrol font-semibold">Real-Time Shipment Status</p>
+            <h1 className="font-editorial text-4xl sm:text-5xl">Track Your Order</h1>
+            <p className="text-sm text-obsidian/70 max-w-xl leading-relaxed">
+              Enter your UMBRELLA.CO Order Number and the Email or 10-digit Mobile Number used at checkout to view live fulfilment progress and courier tracking details.
+            </p>
+          </div>
+
+          <form onSubmit={onLookup} className="bg-white border border-obsidian/15 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">
+                  Order Number *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={orderNumber}
+                  onChange={(e) => setOrderNumber(e.target.value)}
+                  placeholder="e.g. UMB-2026-929412"
+                  className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">
+                  Email or 10-Digit Mobile *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  placeholder="you@example.com or 98XXXXXXXX"
+                  className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm"
+                />
+              </div>
+            </div>
+
+            {errorMsg && (
+              <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
+                {errorMsg}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="px-7 py-3.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-[0.2em] font-semibold hover:bg-obsidian/90 transition disabled:opacity-50"
+              >
+                {isLoading ? 'Checking Live Status...' : 'Track Shipment'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('account')}
+                className="text-xs uppercase tracking-widest underline underline-offset-4 text-obsidian/70 hover:text-obsidian"
+              >
+                Have an account? View all orders →
+              </button>
+            </div>
+          </form>
+
+          {displayOrder && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.2em] text-olive font-semibold">
+                  ● Live Auto-Sync Active (Refreshes every 15s)
+                </p>
+              </div>
+              <LiveOrderTrackingCard
+                order={displayOrder}
+                onRefreshOrder={() => onLookup()}
+                isRefreshing={isLoading}
+                showToast={showToast}
+              />
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // CUSTOMER ACCOUNT & LIVE ORDERS PORTAL
+    // =========================================================================
+    function CustomerAccountPage({ sessionUser, orders, loadingOrders, onRefreshOrders, showToast, onNavigate }) {
+      const [authMode, setAuthMode] = useState('signin'); // signin | signup
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [fullName, setFullName] = useState('');
+      const [phone, setPhone] = useState('');
+      const [authError, setAuthError] = useState('');
+      const [authLoading, setAuthLoading] = useState(false);
+
+      const handleAuthSubmit = async (e) => {
+        e.preventDefault();
+        setAuthError('');
+        setAuthLoading(true);
+        try {
+          if (authMode === 'signup') {
+            const { error } = await supabaseClient.auth.signUp({
+              email: email.trim(),
+              password,
+              options: {
+                data: { full_name: fullName.trim(), phone: phone.trim() }
+              }
+            });
+            if (error) throw error;
+            showToast('Account created! Welcome to UMBRELLA.CO.');
+          } else {
+            const { error } = await supabaseClient.auth.signInWithPassword({
+              email: email.trim(),
+              password
+            });
+            if (error) throw error;
+            showToast('Signed in successfully.');
+          }
+        } catch (err) {
+          setAuthError(err.message || 'Authentication failed.');
+        } finally {
+          setAuthLoading(false);
+        }
+      };
+
+      const handleSignOut = async () => {
+        await supabaseClient.auth.signOut();
+        showToast('Signed out.');
+      };
+
+      if (!sessionUser) {
+        return (
+          <div className="max-w-md mx-auto px-4 py-16 space-y-6">
+            <div className="text-center space-y-2">
+              <p className="text-xs uppercase tracking-[0.22em] text-obsidian/55">Client Portal</p>
+              <h1 className="font-editorial text-4xl">
+                {authMode === 'signin' ? 'Sign In' : 'Create Account'}
+              </h1>
+              <p className="text-xs text-obsidian/65">
+                Access your order archive and real-time courier tracking updates.
+              </p>
+            </div>
+
+            <form onSubmit={handleAuthSubmit} className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-4 shadow-sm">
+              {authMode === 'signup' && (
+                <>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1">Full Name</label>
+                    <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1">10-Digit Mobile Number</label>
+                    <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+                  </div>
+                </>
+              )}
+              <div>
+                <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1">Email Address</label>
+                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1">Password</label>
+                <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+              </div>
+
+              {authError && <p className="text-xs text-red-700 bg-red-50 p-3 rounded-xl">{authError}</p>}
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-3.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-[0.2em] font-semibold"
+              >
+                {authLoading ? 'Please wait...' : authMode === 'signin' ? 'Sign In' : 'Register Account'}
+              </button>
+
+              <div className="pt-2 text-center space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
+                  className="text-xs underline underline-offset-4 text-obsidian/70"
+                >
+                  {authMode === 'signin' ? 'New to UMBRELLA.CO? Create an account' : 'Already have an account? Sign in'}
+                </button>
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('track')}
+                    className="text-xs text-petrol font-medium underline underline-offset-4"
+                  >
+                    Checked out as a guest? Track by Order ID →
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        );
+      }
+
+      return (
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-14 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-obsidian/10">
+            <div>
+              <p className="text-xs uppercase tracking-[0.22em] text-obsidian/55">Customer Archive</p>
+              <h1 className="font-editorial text-4xl">My Orders & Live Tracking</h1>
+              <p className="text-xs text-obsidian/65 mt-1">Signed in as {sessionUser.email}</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onRefreshOrders}
+                disabled={loadingOrders}
+                className="px-4 py-2.5 rounded-xl border border-obsidian/20 bg-white text-xs uppercase tracking-widest font-medium hover:bg-obsidian hover:text-ivory transition"
+              >
+                {loadingOrders ? 'Syncing...' : 'Sync All Orders'}
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="px-4 py-2.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          {orders.length === 0 ? (
+            <div className="bg-white border border-obsidian/10 rounded-3xl p-12 text-center space-y-4">
+              <p className="font-editorial text-2xl">No orders found under {sessionUser.email}</p>
+              <p className="text-xs text-obsidian/65 max-w-md mx-auto">
+                If you placed an order using a different email or phone number, you can look it up directly on our Guest Order Tracker.
+              </p>
+              <div className="flex justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('track')}
+                  className="px-5 py-2.5 rounded-xl border border-obsidian text-xs uppercase tracking-widest font-medium"
+                >
+                  Track by Order Number
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('core')}
+                  className="px-5 py-2.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest font-medium"
+                >
+                  Shop Collection
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {orders.map((ord) => (
+                <LiveOrderTrackingCard
+                  key={ord.id || ord.order_number}
+                  order={ord}
+                  onRefreshOrder={onRefreshOrders}
+                  isRefreshing={loadingOrders}
+                  showToast={showToast}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // ABOUT & LEGAL / SIZE GUIDE PAGES
+    // =========================================================================
+    function AboutPage({ cms, onNavigate }) {
+      return (
+        <div className="max-w-4xl mx-auto px-4 sm:px-8 py-16 space-y-12">
+          <div className="space-y-4">
+            <p className="text-xs uppercase tracking-[0.24em] text-obsidian/55">Brand Architecture</p>
+            <h1 className="font-editorial text-4xl sm:text-6xl">A different point of view.</h1>
+            <p className="text-base text-obsidian/80 leading-relaxed">{cms.philosophy_1_body}</p>
+            <p className="text-base text-obsidian/80 leading-relaxed">{cms.philosophy_2_body}</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="bg-white border border-obsidian/10 rounded-3xl p-7 space-y-3">
+              <p className="text-xs uppercase tracking-widest text-olive font-semibold">01 · The Core Collection</p>
+              <h2 className="font-editorial text-3xl">Restrained Permanence</h2>
+              <p className="text-xs text-obsidian/75 leading-relaxed">
+                Everyday unisex foundations defined by 220 GSM combed cotton, clean collar construction, and versatile proportions.
+              </p>
+              <button type="button" onClick={() => onNavigate('core')} className="text-xs uppercase tracking-widest underline underline-offset-4 pt-2">
+                Explore Core →
+              </button>
+            </div>
+            <div className="bg-obsidian text-ivory rounded-3xl p-7 space-y-3">
+              <p className="text-xs uppercase tracking-widest text-lavender font-semibold">02 · The Unwearable Series</p>
+              <h2 className="font-editorial text-3xl">Expressive Concepts</h2>
+              <p className="text-xs text-ivory/75 leading-relaxed">
+                Experimental graphic editions and limited drop-based storytelling built on heavyweight 240 GSM silhouettes.
+              </p>
+              <button type="button" onClick={() => onNavigate('unwearable')} className="text-xs uppercase tracking-widest underline underline-offset-4 pt-2">
+                Explore Unwearable →
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function LegalAndSupportPage({ tab, setTab, cms }) {
+      const tabs = [
+        { id: 'size-guide', label: 'Unisex Size Guide' },
+        { id: 'shipping', label: 'Shipping Policy' },
+        { id: 'returns', label: 'Returns & Exchanges' },
+        { id: 'contact', label: 'Contact Us' },
+        { id: 'privacy', label: 'Privacy Policy' },
+        { id: 'terms', label: 'Terms' }
+      ];
+
+      return (
+        <div className="max-w-4xl mx-auto px-4 sm:px-8 py-14 space-y-8">
+          <div className="flex flex-wrap gap-2 border-b border-obsidian/10 pb-4">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`px-4 py-2 rounded-xl text-xs uppercase tracking-wider transition ${
+                  tab === t.id ? 'bg-obsidian text-ivory' : 'bg-white border border-obsidian/15'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'size-guide' && (
+            <div className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-6">
+              <div>
+                <h1 className="font-editorial text-3xl sm:text-4xl">Official Unisex Garment Measurements</h1>
+                <p className="text-xs text-obsidian/65 mt-1">All measurements are garment dimensions in inches (±0.5 inch tolerance).</p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                  <thead>
+                    <tr className="border-b border-obsidian/15 uppercase tracking-wider text-obsidian/60">
+                      <th className="py-3 px-4">Size</th>
+                      <th className="py-3 px-4">Chest (Round)</th>
+                      <th className="py-3 px-4">Shoulder</th>
+                      <th className="py-3 px-4">Length</th>
+                      <th className="py-3 px-4">Sleeve</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-obsidian/10">
+                    {UNISEX_SIZE_CHART.map((row) => (
+                      <tr key={row.size}>
+                        <td className="py-3 px-4 font-semibold">{row.size}</td>
+                        <td className="py-3 px-4">{row.chest}</td>
+                        <td className="py-3 px-4">{row.shoulder}</td>
+                        <td className="py-3 px-4">{row.length}</td>
+                        <td className="py-3 px-4">{row.sleeve}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {tab === 'shipping' && (
+            <div className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-4">
+              <h1 className="font-editorial text-3xl">Shipping & Live Tracking Policy</h1>
+              <p className="text-sm text-obsidian/80 leading-relaxed">{cms.shipping_policy_text}</p>
+            </div>
+          )}
+
+          {tab === 'returns' && (
+            <div className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-4">
+              <h1 className="font-editorial text-3xl">Returns & Exchanges</h1>
+              <p className="text-sm text-obsidian/80 leading-relaxed">{cms.return_policy_text}</p>
+            </div>
+          )}
+
+          {tab === 'contact' && (
+            <div className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-4">
+              <h1 className="font-editorial text-3xl">Contact UMBRELLA.CO</h1>
+              <p className="text-sm text-obsidian/80">Email: <strong>{cms.support_email}</strong></p>
+              <p className="text-sm text-obsidian/80">Phone / WhatsApp: <strong>{cms.support_phone}</strong></p>
+              <p className="text-sm text-obsidian/80">Studio: <strong>{cms.studio_address}</strong></p>
+            </div>
+          )}
+
+          {tab === 'privacy' && (
+            <div className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-4">
+              <h1 className="font-editorial text-3xl">Privacy Policy</h1>
+              <p className="text-sm text-obsidian/80 leading-relaxed">{cms.privacy_policy_text}</p>
+            </div>
+          )}
+
+          {tab === 'terms' && (
+            <div className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-4">
+              <h1 className="font-editorial text-3xl">Terms & Conditions</h1>
+              <p className="text-sm text-obsidian/80 leading-relaxed">
+                All garments, graphics, and campaign assets are the intellectual property of UMBRELLA.CO. Prices are listed in INR and include applicable GST.
+              </p>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // OWNER ADMIN DASHBOARD OS (WITH ENHANCED DISPATCH & LIVE TRACKING ENTRY)
+    // =========================================================================
+    function AdminDashboardShell({ sessionUser, isAdmin, onVerifyAdmin, onExitAdmin, cms, setCms, showToast, toastMsg }) {
+      const [adminEmail, setAdminEmail] = useState(sessionUser?.email || 'karamjitsinghwalia10@gmail.com');
+      const [adminPassword, setAdminPassword] = useState('');
+      const [authErr, setAuthErr] = useState('');
+      const [authBusy, setAuthBusy] = useState(false);
+
+      const [adminTab, setAdminTab] = useState('orders'); // dashboard, products, editor, inventory, orders, cms
+      const [adminProducts, setAdminProducts] = useState([]);
+      const [adminPrivateCosts, setAdminPrivateCosts] = useState({});
+      const [adminOrders, setAdminOrders] = useState([]);
+      const [adminOrderPrivate, setAdminOrderPrivate] = useState({});
+      const [editingProduct, setEditingProduct] = useState(null);
+      const [loadingAdminData, setLoadingAdminData] = useState(false);
+
+      const loadAllAdminData = useCallback(async () => {
+        setLoadingAdminData(true);
+        try {
+          const [pRes, vRes, pcRes, oRes, opRes] = await Promise.all([
+            supabaseClient.from('products').select('*').order('created_at', { ascending: false }),
+            supabaseClient.from('product_variants').select('*'),
+            supabaseClient.from('admin_product_private').select('*'),
+            supabaseClient.from('orders').select('*').order('created_at', { ascending: false }),
+            supabaseClient.from('admin_order_private').select('*')
+          ]);
+
+          const vars = vRes?.data || [];
+          const prods = (pRes?.data || []).map((p) => ({
+            ...p,
+            variants: vars.filter((v) => v.product_id === p.id)
+          }));
+          setAdminProducts(prods);
+
+          const pCostMap = {};
+          (pcRes?.data || []).forEach((row) => {
+            pCostMap[row.product_id] = row;
+          });
+          setAdminPrivateCosts(pCostMap);
+
+          setAdminOrders(oRes?.data || []);
+          const oPrivMap = {};
+          (opRes?.data || []).forEach((row) => {
+            oPrivMap[row.order_id] = row;
+          });
+          setAdminOrderPrivate(oPrivMap);
+        } catch (err) {
+          console.error('Admin load error:', err);
+        } finally {
+          setLoadingAdminData(false);
+        }
+      }, []);
+
+      useEffect(() => {
+        if (sessionUser && isAdmin) {
+          loadAllAdminData();
+        }
+      }, [sessionUser, isAdmin, loadAllAdminData]);
+
+      const handleAdminLogin = async (e) => {
+        e.preventDefault();
+        setAuthErr('');
+        setAuthBusy(true);
+        try {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email: adminEmail.trim(),
+            password: adminPassword
+          });
+          if (error) throw error;
+          const ok = await onVerifyAdmin(data.user);
+          if (!ok) {
+            setAuthErr(`Signed in as ${data.user.email}, which does not have Owner Admin access.`);
+          } else {
+            showToast('Welcome back to UMBRELLA.CO Admin OS');
+          }
+        } catch (err) {
+          setAuthErr(err.message || 'Invalid login credentials.');
+        } finally {
+          setAuthBusy(false);
+        }
+      };
+
+      // Admin Login Gate
+      if (!sessionUser || !isAdmin) {
+        return (
+          <div className="min-h-screen bg-obsidian text-ivory flex items-center justify-center px-4">
+            <div className="w-full max-w-md bg-white/5 border border-white/15 rounded-3xl p-8 space-y-6">
+              <div className="space-y-1">
+                <p className="text-[11px] uppercase tracking-[0.24em] text-lavender">Restricted Access</p>
+                <h1 className="font-editorial text-3xl">UMBRELLA.CO Owner Admin</h1>
+                <p className="text-xs text-ivory/60">Authenticated via Supabase PostgreSQL Role Security</p>
+              </div>
+              <form onSubmit={handleAdminLogin} className="space-y-4">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-widest text-ivory/60 mb-1">Admin Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-sm text-ivory"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-widest text-ivory/60 mb-1">Password</label>
+                  <input
+                    type="password"
+                    required
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-sm text-ivory"
+                  />
+                </div>
+                {authErr && <p className="text-xs text-red-300 bg-red-950/60 border border-red-500/30 p-3 rounded-xl">{authErr}</p>}
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="w-full py-3.5 rounded-xl bg-ivory text-obsidian text-xs uppercase tracking-[0.2em] font-semibold"
+                >
+                  {authBusy ? 'Verifying...' : 'Sign In to Admin OS'}
+                </button>
+              </form>
+              <button type="button" onClick={onExitAdmin} className="text-xs text-ivory/60 hover:text-ivory underline">
+                ← Return to Storefront
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // Compute Admin Metrics
+      const totalGrossSales = adminOrders
+        .filter((o) => o.fulfilment_status !== 'Cancelled' && o.fulfilment_status !== 'Refunded')
+        .reduce((s, o) => s + Number(o.total_amount || 0), 0);
+
+      const totalProfit = adminOrders
+        .filter((o) => o.fulfilment_status !== 'Cancelled' && o.fulfilment_status !== 'Refunded')
+        .reduce((s, o) => s + Number(adminOrderPrivate[o.id]?.gross_profit || 0), 0);
+
+      return (
+        <div className="min-h-screen bg-ivory text-obsidian flex flex-col lg:flex-row">
+          {/* Admin Sidebar */}
+          <aside className="w-full lg:w-64 bg-obsidian text-ivory p-6 flex flex-col justify-between shrink-0">
+            <div className="space-y-6">
+              <div>
+                <p className="font-editorial text-2xl tracking-[0.14em] uppercase">UMBRELLA.CO</p>
+                <p className="text-[11px] text-lavender mt-1 truncate">{sessionUser.email}</p>
+              </div>
+              <nav className="space-y-1.5 text-xs uppercase tracking-[0.16em]">
+                {[
+                  { id: 'orders', label: `Orders & Tracking (${adminOrders.length})` },
+                  { id: 'dashboard', label: 'Analytics Overview' },
+                  { id: 'products', label: `Products (${adminProducts.length})` },
+                  { id: 'editor', label: '+ Add / Edit Product' },
+                  { id: 'inventory', label: 'Variant Inventory' },
+                  { id: 'cms', label: 'Website Content & Keys' }
+                ].map((nav) => (
+                  <button
+                    key={nav.id}
+                    type="button"
+                    onClick={() => {
+                      if (nav.id === 'editor') setEditingProduct(null);
+                      setAdminTab(nav.id);
+                    }}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl transition ${
+                      adminTab === nav.id ? 'bg-ivory text-obsidian font-semibold' : 'text-ivory/75 hover:bg-white/10'
+                    }`}
+                  >
+                    {nav.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+
+            <div className="pt-6 border-t border-white/15 space-y-2">
+              <button
+                type="button"
+                onClick={loadAllAdminData}
+                className="w-full py-2.5 rounded-xl bg-white/10 text-xs uppercase tracking-widest hover:bg-white/20 transition"
+              >
+                {loadingAdminData ? 'Syncing DB...' : 'Refresh Database'}
+              </button>
+              <button
+                type="button"
+                onClick={onExitAdmin}
+                className="w-full py-2.5 rounded-xl border border-white/25 text-xs uppercase tracking-widest hover:bg-ivory hover:text-obsidian transition"
+              >
+                View Storefront →
+              </button>
+            </div>
+          </aside>
+
+          {/* Admin Main Workspace */}
+          <div className="flex-1 p-5 sm:p-10 space-y-8 overflow-y-auto">
+            {adminTab === 'dashboard' && (
+              <div className="space-y-6">
+                <h1 className="font-editorial text-4xl">Business Analytics</h1>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                  <div className="bg-white border border-obsidian/10 rounded-2xl p-6">
+                    <p className="text-xs uppercase tracking-widest text-obsidian/55">Gross Revenue</p>
+                    <p className="font-editorial text-3xl mt-1">{formatINR(totalGrossSales)}</p>
+                  </div>
+                  <div className="bg-white border border-obsidian/10 rounded-2xl p-6">
+                    <p className="text-xs uppercase tracking-widest text-obsidian/55">Private Gross Profit</p>
+                    <p className="font-editorial text-3xl text-olive mt-1">{formatINR(totalProfit)}</p>
+                  </div>
+                  <div className="bg-white border border-obsidian/10 rounded-2xl p-6">
+                    <p className="text-xs uppercase tracking-widest text-obsidian/55">Total Orders</p>
+                    <p className="font-editorial text-3xl mt-1">{adminOrders.length}</p>
+                  </div>
+                  <div className="bg-white border border-obsidian/10 rounded-2xl p-6">
+                    <p className="text-xs uppercase tracking-widest text-obsidian/55">Active Products</p>
+                    <p className="font-editorial text-3xl mt-1">{adminProducts.length}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {adminTab === 'orders' && (
+              <AdminOrdersFulfilmentSection
+                orders={adminOrders}
+                privateMap={adminOrderPrivate}
+                onReload={loadAllAdminData}
+                showToast={showToast}
+              />
+            )}
+
+            {adminTab === 'products' && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h1 className="font-editorial text-4xl">Catalog Products</h1>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingProduct(null);
+                      setAdminTab('editor');
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest font-semibold"
+                  >
+                    + Add Product
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {adminProducts.map((p) => (
+                    <div key={p.id} className="bg-white border border-obsidian/10 rounded-2xl p-4 flex gap-4">
+                      <img src={p.images?.[0]} alt={p.name} className="w-20 h-24 object-cover rounded-xl bg-stone/30" />
+                      <div className="flex-1 flex flex-col justify-between">
+                        <div>
+                          <div className="flex justify-between">
+                            <p className="font-semibold text-sm">{p.name}</p>
+                            <span className="text-xs uppercase px-2 py-0.5 rounded bg-stone/40">{p.status}</span>
+                          </div>
+                          <p className="text-xs text-obsidian/60">{p.sku} · {p.collection_slug}</p>
+                          <p className="text-xs font-semibold mt-1">
+                            Sell: {formatINR(p.price)} · Cost: {formatINR(adminPrivateCosts[p.id]?.cost_price || 0)}
+                          </p>
+                        </div>
+                        <div className="flex gap-2 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingProduct(p);
+                              setAdminTab('editor');
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-obsidian text-ivory text-[11px] uppercase tracking-wider"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {adminTab === 'editor' && (
+              <AdminProductEditorSection
+                product={editingProduct}
+                privateCost={editingProduct ? adminPrivateCosts[editingProduct.id]?.cost_price || 0 : 0}
+                onSaved={() => {
+                  loadAllAdminData();
+                  setAdminTab('products');
+                }}
+                showToast={showToast}
+              />
+            )}
+
+            {adminTab === 'inventory' && (
+              <div className="space-y-6">
+                <h1 className="font-editorial text-4xl">Variant Inventory</h1>
+                <div className="bg-white border border-obsidian/10 rounded-3xl overflow-hidden">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-stone/30 uppercase tracking-wider text-obsidian/60">
+                      <tr>
+                        <th className="py-3 px-4">Product</th>
+                        <th className="py-3 px-4">Variant SKU</th>
+                        <th className="py-3 px-4">Colour / Size</th>
+                        <th className="py-3 px-4">Stock</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-obsidian/10">
+                      {adminProducts.flatMap((p) =>
+                        (p.variants || []).map((v) => (
+                          <tr key={v.id}>
+                            <td className="py-3 px-4 font-medium">{p.name}</td>
+                            <td className="py-3 px-4 font-mono">{v.variant_sku}</td>
+                            <td className="py-3 px-4">{v.colour} · {v.size}</td>
+                            <td className="py-3 px-4 font-semibold">{v.stock_quantity} units</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {adminTab === 'cms' && (
+              <AdminCmsSection cms={cms} setCms={setCms} showToast={showToast} />
+            )}
+          </div>
+
+          {toastMsg && (
+            <div className="fixed bottom-5 right-5 z-50 bg-obsidian text-ivory px-5 py-3 rounded-xl shadow-xl text-xs">
+              {toastMsg}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // ADMIN ORDERS & MANUAL SUPPLIER FULFILMENT + LIVE TRACKING ENTRY
+    // =========================================================================
+    function AdminOrdersFulfilmentSection({ orders, privateMap, onReload, showToast }) {
+      const [statusFilter, setStatusFilter] = useState('ALL');
+
+      const filteredOrders = useMemo(() => {
+        if (statusFilter === 'ALL') return orders;
+        return orders.filter((o) => o.fulfilment_status === statusFilter);
+      }, [orders, statusFilter]);
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="font-editorial text-4xl">Orders & Live Tracking Dispatch</h1>
+              <p className="text-xs text-obsidian/65 mt-1">
+                Update fulfilment status or enter Courier & Tracking Number below — customers immediately see live updates on the storefront.
+              </p>
+            </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-4 py-2.5 rounded-xl bg-white border border-obsidian/15 text-xs uppercase tracking-wider"
+            >
+              <option value="ALL">All Orders ({orders.length})</option>
+              {ALL_ORDER_STATUSES.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+          </div>
+
+          {filteredOrders.length === 0 ? (
+            <div className="bg-white border border-obsidian/10 rounded-3xl p-12 text-center text-sm text-obsidian/60">
+              No orders found for this filter.
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {filteredOrders.map((order) => (
+                <AdminOrderCard
+                  key={order.id}
+                  order={order}
+                  privateData={privateMap[order.id] || {}}
+                  onReload={onReload}
+                  showToast={showToast}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function AdminOrderCard({ order, privateData, onReload, showToast }) {
+      const [fulfilmentStatus, setFulfilmentStatus] = useState(order.fulfilment_status || 'Awaiting Supplier Processing');
+      const [courierPartner, setCourierPartner] = useState(order.courier_partner || '');
+      const [trackingNumber, setTrackingNumber] = useState(order.tracking_number || '');
+      const [trackingUrl, setTrackingUrl] = useState(order.tracking_url || '');
+      const [supplierCost, setSupplierCost] = useState(privateData.supplier_cost ?? 0);
+      const [supplierNotes, setSupplierNotes] = useState(privateData.supplier_notes || '');
+      const [saving, setSaving] = useState(false);
+
+      useEffect(() => {
+        setFulfilmentStatus(order.fulfilment_status || 'Awaiting Supplier Processing');
+        setCourierPartner(order.courier_partner || '');
+        setTrackingNumber(order.tracking_number || '');
+        setTrackingUrl(order.tracking_url || '');
+      }, [order]);
+
+      useEffect(() => {
+        setSupplierCost(privateData.supplier_cost ?? 0);
+        setSupplierNotes(privateData.supplier_notes || '');
+      }, [privateData]);
+
+      const netRevenue = Number(order.subtotal || 0) - Number(order.discount_amount || 0);
+      const grossProfit = netRevenue - Number(supplierCost || 0);
+      const marginPct = netRevenue > 0 ? ((grossProfit / netRevenue) * 100).toFixed(1) : '0.0';
+
+      const handleUpdateOrder = async (overrideStatus = null) => {
+        const nextStatus = overrideStatus || fulfilmentStatus;
+        setSaving(true);
+        try {
+          // If cancelling/refunding, use atomic restock RPC
+          if ((nextStatus === 'Cancelled' || nextStatus === 'Refunded') && order.fulfilment_status !== nextStatus) {
+            await supabaseClient.rpc('admin_cancel_and_restock', {
+              p_order_id: order.id,
+              p_new_status: nextStatus
+            });
+          }
+
+          const { error: ordErr } = await supabaseClient
+            .from('orders')
+            .update({
+              fulfilment_status: nextStatus,
+              courier_partner: courierPartner.trim(),
+              tracking_number: trackingNumber.trim(),
+              tracking_url: trackingUrl.trim(),
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', order.id);
+
+          if (ordErr) throw ordErr;
+
+          // Upsert admin-only private cost & notes
+          await supabaseClient.from('admin_order_private').upsert({
+            order_id: order.id,
+            supplier_cost: Number(supplierCost || 0),
+            gross_profit: grossProfit,
+            supplier_notes: supplierNotes,
+            updated_at: new Date().toISOString()
+          });
+
+          setFulfilmentStatus(nextStatus);
+          showToast(
+            overrideStatus === 'Dispatched'
+              ? `Order ${order.order_number} marked Dispatched — Live tracking is now visible to customer!`
+              : `Order ${order.order_number} saved & synced to live customer tracker.`
+          );
+          onReload();
+        } catch (err) {
+          console.error('Order update error:', err);
+          showToast(err.message || 'Failed to update order.');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      return (
+        <div className="bg-white border border-obsidian/15 rounded-3xl p-6 space-y-5 shadow-sm">
+          {/* Top Summary */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-obsidian/10">
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="font-mono font-bold text-base">{order.order_number}</span>
+                <span className="px-3 py-1 rounded-full bg-obsidian text-ivory text-[11px] uppercase tracking-wider">
+                  {fulfilmentStatus}
+                </span>
+                <span className="px-3 py-1 rounded-full bg-stone/40 text-obsidian text-[11px] uppercase tracking-wider font-semibold">
+                  {order.payment_method} · {order.payment_status}
+                </span>
+              </div>
+              <p className="text-xs text-obsidian/65 mt-1">
+                {order.customer_name} · {order.customer_phone} · {order.customer_email} · {formatDateTime(order.created_at)}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {fulfilmentStatus !== 'Sent to Supplier' && fulfilmentStatus !== 'Dispatched' && fulfilmentStatus !== 'Delivered' && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleUpdateOrder('Sent to Supplier')}
+                  className="px-4 py-2 rounded-xl bg-olive text-ivory text-xs uppercase tracking-wider font-semibold hover:opacity-90 transition"
+                >
+                  Mark Sent to Supplier
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleUpdateOrder('Dispatched')}
+                className="px-4 py-2 rounded-xl bg-petrol text-ivory text-xs uppercase tracking-wider font-semibold hover:opacity-90 transition"
+              >
+                Save Tracking & Mark Dispatched
+              </button>
+            </div>
+          </div>
+
+          {/* Items & Shipping */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+            <div className="bg-ivory/70 rounded-2xl p-4 space-y-1.5">
+              <p className="uppercase tracking-widest text-obsidian/50 font-semibold">Garments Ordered</p>
+              {(order.items || []).map((it, idx) => (
+                <p key={idx} className="font-medium text-sm">
+                  {it.name} ({it.colour} · {it.size}) × {it.quantity} — {formatINR(it.price * it.quantity)}
+                </p>
+              ))}
+              <p className="pt-1 font-semibold">Customer Paid / Total: {formatINR(order.total_amount)}</p>
+            </div>
+
+            <div className="bg-ivory/70 rounded-2xl p-4 space-y-1">
+              <p className="uppercase tracking-widest text-obsidian/50 font-semibold">Shipping Address</p>
+              <p className="font-medium">{order.customer_name} ({order.customer_phone})</p>
+              {order.shipping_address && (
+                <p className="text-obsidian/75">
+                  {order.shipping_address.line1}, {order.shipping_address.line2 ? `${order.shipping_address.line2}, ` : ''}
+                  {order.shipping_address.city}, {order.shipping_address.state} - {order.shipping_address.pincode}
+                </p>
+              )}
+            </div>
+
+            {/* Admin-Only Private Profit Card */}
+            <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2">
+              <p className="uppercase tracking-widest text-amber-900 font-semibold">Owner-Only Margin (Hidden from Customer)</p>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-amber-900">Supplier Cost (₹):</label>
+                <input
+                  type="number"
+                  value={supplierCost}
+                  onChange={(e) => setSupplierCost(e.target.value)}
+                  className="w-28 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-right font-semibold"
+                />
+              </div>
+              <div className="flex justify-between font-semibold text-sm text-olive pt-1 border-t border-amber-200">
+                <span>Gross Profit:</span>
+                <span>{formatINR(grossProfit)} ({marginPct}%)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Live Customer Tracking & Fulfilment Status Controls */}
+          <div className="bg-stone/25 border border-obsidian/15 rounded-2xl p-4 sm:p-5 space-y-4">
+            <p className="text-xs uppercase tracking-[0.18em] font-semibold text-petrol">
+              Customer-Visible Live Fulfilment & Courier Tracking
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Fulfilment Status</label>
+                <select
+                  value={fulfilmentStatus}
+                  onChange={(e) => setFulfilmentStatus(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-obsidian/20 text-xs font-medium"
+                >
+                  {ALL_ORDER_STATUSES.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Courier Partner</label>
+                <input
+                  type="text"
+                  list={`couriers-${order.id}`}
+                  value={courierPartner}
+                  onChange={(e) => setCourierPartner(e.target.value)}
+                  placeholder="Delhivery, Blue Dart, DTDC..."
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-obsidian/20 text-xs"
+                />
+                <datalist id={`couriers-${order.id}`}>
+                  {INDIAN_COURIERS.map((c) => (
+                    <option key={c.name} value={c.name} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Tracking / AWB Number</label>
+                <input
+                  type="text"
+                  value={trackingNumber}
+                  onChange={(e) => setTrackingNumber(e.target.value)}
+                  placeholder="e.g. 149283746512"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-obsidian/20 text-xs font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Tracking Link (Optional)</label>
+                <input
+                  type="text"
+                  value={trackingUrl}
+                  onChange={(e) => setTrackingUrl(e.target.value)}
+                  placeholder="Auto-generated if left blank"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-obsidian/20 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between pt-1">
+              <input
+                type="text"
+                value={supplierNotes}
+                onChange={(e) => setSupplierNotes(e.target.value)}
+                placeholder="Private supplier notes (owner-only, never shown to customer)..."
+                className="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-obsidian/15 text-xs"
+              />
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleUpdateOrder(null)}
+                className="px-6 py-2.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest font-semibold hover:bg-obsidian/90 transition shrink-0"
+              >
+                {saving ? 'Saving...' : 'Save Order & Sync Tracking'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // ADMIN PRODUCT EDITOR & SUPABASE STORAGE UPLOADER
+    // =========================================================================
+    function AdminProductEditorSection({ product, privateCost, onSaved, showToast }) {
+      const [sku, setSku] = useState(product?.sku || `UMB-CORE-${Math.floor(100 + Math.random() * 900)}`);
+      const [name, setName] = useState(product?.name || '');
+      const [description, setDescription] = useState(product?.description || '');
+      const [collectionSlug, setCollectionSlug] = useState(product?.collection_slug || 'core-collection');
+      const [price, setPrice] = useState(product?.price || 1699);
+      const [comparePrice, setComparePrice] = useState(product?.compare_at_price || 2199);
+      const [cost, setCost] = useState(privateCost || 600);
+      const [gsm, setGsm] = useState(product?.gsm || '220 GSM');
+      const [fit, setFit] = useState(product?.fit || 'Unisex Relaxed / Regular Fit');
+      const [colour, setColour] = useState(product?.variants?.[0]?.colour || 'Black');
+      const [images, setImages] = useState(product?.images || []);
+      const [stockMap, setStockMap] = useState(() => {
+        const m = {};
+        ALL_SIZES.forEach((s) => {
+          const found = product?.variants?.find((v) => v.size === s);
+          m[s] = found ? found.stock_quantity : 10;
+        });
+        return m;
+      });
+      const [saving, setSaving] = useState(false);
+      const [uploadingImg, setUploadingImg] = useState(false);
+
+      const handleImageUpload = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+        setUploadingImg(true);
+        try {
+          const uploadedUrls = [];
+          for (const file of files) {
+            const path = `${sku}/${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
+            const { error } = await supabaseClient.storage.from('product-images').upload(path, file, { upsert: true });
+            if (error) throw error;
+            const { data: urlData } = supabaseClient.storage.from('product-images').getPublicUrl(path);
+            if (urlData?.publicUrl) uploadedUrls.push(urlData.publicUrl);
+          }
+          setImages((prev) => [...prev, ...uploadedUrls]);
+          showToast(`Uploaded ${uploadedUrls.length} image(s) to Supabase Storage.`);
+        } catch (err) {
+          showToast(err.message || 'Image upload failed.');
+        } finally {
+          setUploadingImg(false);
+        }
+      };
+
+      const handleSaveProduct = async (e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        setSaving(true);
+        try {
+          const slug = `${name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${sku.toLowerCase()}`;
+          const colourObj = ALL_COLOURS.find((c) => c.name === colour) || { name: colour, hex: '#0D0D0D' };
+
+          let prodId = product?.id;
+          if (prodId) {
+            const { error } = await supabaseClient
+              .from('products')
+              .update({
+                sku: sku.trim(),
+                name: name.trim(),
+                description,
+                collection_slug: collectionSlug,
+                price: Number(price),
+                compare_at_price: Number(comparePrice || 0),
+                gsm,
+                fit,
+                images,
+                status: 'published',
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', prodId);
+            if (error) throw error;
+            await supabaseClient.from('product_variants').delete().eq('product_id', prodId);
+          } else {
+            const { data, error } = await supabaseClient
+              .from('products')
+              .insert({
+                sku: sku.trim(),
+                name: name.trim(),
+                slug,
+                description,
+                collection_slug: collectionSlug,
+                price: Number(price),
+                compare_at_price: Number(comparePrice || 0),
+                gsm,
+                fit,
+                images,
+                status: 'published'
+              })
+              .select()
+              .single();
+            if (error) throw error;
+            prodId = data.id;
+          }
+
+          const variantRows = ALL_SIZES.map((s) => ({
+            product_id: prodId,
+            variant_sku: `${sku.trim()}-${colourObj.name.slice(0, 3).toUpperCase()}-${s}`,
+            colour: colourObj.name,
+            colour_hex: colourObj.hex,
+            size: s,
+            stock_quantity: Number(stockMap[s] || 0)
+          }));
+
+          const { error: varErr } = await supabaseClient.from('product_variants').insert(variantRows);
+          if (varErr) throw varErr;
+
+          await supabaseClient.from('admin_product_private').upsert({
+            product_id: prodId,
+            cost_price: Number(cost || 0),
+            updated_at: new Date().toISOString()
+          });
+
+          showToast(`${name} published to live storefront!`);
+          onSaved();
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || 'Error saving product.');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      return (
+        <form onSubmit={handleSaveProduct} className="max-w-4xl bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-6">
+          <h1 className="font-editorial text-3xl">{product ? `Edit: ${product.name}` : 'Add New Product'}</h1>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Product Name *</label>
+              <input type="text" required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Parent SKU *</label>
+              <input type="text" required value={sku} onChange={(e) => setSku(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm font-mono" />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Collection</label>
+              <select value={collectionSlug} onChange={(e) => setCollectionSlug(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm">
+                <option value="core-collection">The Core Collection</option>
+                <option value="unwearable-series">The Unwearable Series</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Colour</label>
+              <select value={colour} onChange={(e) => setColour(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm">
+                {ALL_COLOURS.map((c) => (
+                  <option key={c.name} value={c.name}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Selling Price (₹) *</label>
+              <input type="number" required value={price} onChange={(e) => setPrice(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Private Supplier Cost (₹)</label>
+              <input type="number" value={cost} onChange={(e) => setCost(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Description</label>
+            <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-[11px] uppercase tracking-wider text-obsidian/60">Unisex Variant Stock (XS – XXL)</label>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+              {ALL_SIZES.map((s) => (
+                <div key={s} className="bg-ivory p-2.5 rounded-xl border border-obsidian/10 text-center">
+                  <span className="block text-xs font-semibold mb-1">{s}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={stockMap[s]}
+                    onChange={(e) => setStockMap({ ...stockMap, [s]: e.target.value })}
+                    className="w-full text-center py-1 rounded bg-white border border-obsidian/15 text-xs"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <label className="block text-[11px] uppercase tracking-wider text-obsidian/60">Product Photos (Supabase Cloud Storage)</label>
+            <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="text-xs" />
+            {uploadingImg && <p className="text-xs text-petrol">Uploading to Supabase Storage...</p>}
+            <div className="grid grid-cols-4 gap-3">
+              {images.map((url, idx) => (
+                <div key={idx} className="relative aspect-[3/4] rounded-xl overflow-hidden border border-obsidian/15">
+                  <img src={url} alt="" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setImages(images.filter((_, i) => i !== idx))}
+                    className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded bg-obsidian text-ivory text-[10px]"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-8 py-3.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest font-semibold"
+          >
+            {saving ? 'Saving...' : 'Save & Publish to Storefront'}
+          </button>
+        </form>
+      );
+    }
+
+    // =========================================================================
+    // ADMIN WEBSITE CONTENT (CMS) & RAZORPAY KEY EDITOR
+    // =========================================================================
+    function AdminCmsSection({ cms, setCms, showToast }) {
+      const [form, setForm] = useState(cms);
+      const [saving, setSaving] = useState(false);
+      const [uploadingMedia, setUploadingMedia] = useState(false);
+
+      const handleMediaUpload = async (e, fieldName) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploadingMedia(true);
+        try {
+          const path = `cms/${fieldName}-${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
+          const { error } = await supabaseClient.storage.from('product-images').upload(path, file, { upsert: true });
+          if (error) throw error;
+          const { data } = supabaseClient.storage.from('product-images').getPublicUrl(path);
+          if (data?.publicUrl) {
+            setForm((prev) => ({ ...prev, [fieldName]: data.publicUrl }));
+            showToast('Media uploaded to Supabase Storage!');
+          }
+        } catch (err) {
+          showToast(err.message || 'Upload failed.');
+        } finally {
+          setUploadingMedia(false);
+        }
+      };
+
+      const handlePublishCms = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        try {
+          const { error } = await supabaseClient.from('store_config').upsert({
+            key: 'cms_content',
+            value: form,
+            updated_at: new Date().toISOString()
+          });
+          if (error) throw error;
+          setCms(form);
+          showToast('Website content & payment keys published live!');
+        } catch (err) {
+          showToast(err.message || 'Failed to publish content.');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      return (
+        <form onSubmit={handlePublishCms} className="max-w-4xl bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-6">
+          <h1 className="font-editorial text-3xl">Website Content & Live Gateway Settings</h1>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Hero Headline</label>
+              <input type="text" value={form.hero_headline} onChange={(e) => setForm({ ...form, hero_headline: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+            </div>
+
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Hero Banner Image URL (or Upload Below)</label>
+              <input type="text" value={form.hero_image} onChange={(e) => setForm({ ...form, hero_image: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-xs" />
+              <div className="mt-2">
+                <input type="file" accept="image/*" onChange={(e) => handleMediaUpload(e, 'hero_image')} className="text-xs" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Hero Campaign Video (.mp4 URL or Upload)</label>
+              <input type="text" value={form.hero_video || ''} onChange={(e) => setForm({ ...form, hero_video: e.target.value })} placeholder="Optional .mp4 loop URL" className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-xs" />
+              <div className="mt-2">
+                <input type="file" accept="video/mp4,video/webm" onChange={(e) => handleMediaUpload(e, 'hero_video')} className="text-xs" />
+              </div>
+            </div>
+
+            {uploadingMedia && <p className="text-xs text-petrol">Uploading media to Supabase Storage...</p>}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Live Razorpay Key ID</label>
+                <input type="text" value={form.razorpay_key_id || ''} onChange={(e) => setForm({ ...form, razorpay_key_id: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-xs font-mono" />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Support Email</label>
+                <input type="email" value={form.support_email || ''} onChange={(e) => setForm({ ...form, support_email: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Support Phone / WhatsApp</label>
+                <input type="text" value={form.support_phone || ''} onChange={(e) => setForm({ ...form, support_phone: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Studio Location</label>
+                <input type="text" value={form.studio_address || ''} onChange={(e) => setForm({ ...form, studio_address: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-8 py-3.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest font-semibold"
+          >
+            {saving ? 'Publishing...' : 'Publish Website Content'}
+          </button>
+        </form>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
