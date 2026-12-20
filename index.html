@@ -79,7 +79,7 @@
       { name: 'Shiprocket', getUrl: (awb) => `https://www.shiprocket.in/shipment-tracking/?id=${encodeURIComponent(awb)}` },
       { name: 'Xpressbees', getUrl: (awb) => `https://www.xpressbees.com/shipment/tracking?awbNo=${encodeURIComponent(awb)}` },
       { name: 'Ecom Express', getUrl: (awb) => `https://ecomexpress.in/tracking/?awb_field=${encodeURIComponent(awb)}` },
-      { name: 'India Post', getUrl: (awb) => `https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx` }
+      { name: 'India Post', getUrl: () => `https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx` }
     ];
 
     function resolveTrackingLink(courierPartner, trackingNumber, customUrl) {
@@ -124,7 +124,7 @@
       if (s === 'Processing') return 3;
       if (s === 'Dispatched') return 4;
       if (s === 'Delivered') return 5;
-      return -1; // Cancelled / Refund Requested / Refunded
+      return -1;
     }
 
     // =========================================================================
@@ -168,8 +168,21 @@
       studio_address: 'Pune & Mumbai, Maharashtra, India',
       return_policy_text: '7-day size exchange or return on unworn garments with original tags intact. Custom or limited drop pieces are eligible for size exchange subject to stock availability.',
       shipping_policy_text: 'Orders are processed within 24–48 hours through our fulfilment studio and dispatched via tracked courier partners across India (3–6 business days). Free shipping above ₹2,999.',
-      privacy_policy_text: 'We collect only the contact and shipping details required to fulfil and track your UMBRELLA.CO orders. Payments are encrypted via Razorpay.'
+      privacy_policy_text: 'We collect only the contact and shipping details required to fulfil and track your UMBRELLA.CO orders. Payments are encrypted via Razorpay.',
+      offer_enabled: true,
+      offer_label: 'ARCHIVE OFFER',
+      offer_ends_at: ''
     };
+
+    function isOfferActive(cms, product) {
+      if (!product?.compare_at_price || Number(product.compare_at_price) <= Number(product.price)) return false;
+      if (cms?.offer_enabled === false) return false;
+      if (cms?.offer_ends_at) {
+        const endTs = Date.parse(cms.offer_ends_at);
+        if (!Number.isNaN(endTs) && Date.now() >= endTs) return false;
+      }
+      return true;
+    }
 
     const SEED_PRODUCTS = [
       {
@@ -317,7 +330,7 @@
     }
 
     // =========================================================================
-    // REUSABLE LIVE ORDER TRACKER COMPONENT (CUSTOMER ACCOUNT & GUEST TRACKER)
+    // REUSABLE LIVE ORDER TRACKER COMPONENT
     // =========================================================================
     function LiveOrderTrackingCard({ order, onRefreshOrder, isRefreshing, showToast }) {
       const [copiedTracking, setCopiedTracking] = useState(false);
@@ -351,7 +364,6 @@
 
       return (
         <div className="bg-white border border-obsidian/15 rounded-2xl p-5 sm:p-7 shadow-sm space-y-6">
-          {/* Header Row */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-obsidian/10">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -381,7 +393,6 @@
             )}
           </div>
 
-          {/* 6-Step Live Fulfilment Timeline */}
           {!isCancelledOrRefunded ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -393,7 +404,6 @@
                 </span>
               </div>
 
-              {/* Desktop / Tablet Horizontal Stepper */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                 {FULFILMENT_STEPS.map((step, idx) => {
                   const isCompleted = idx <= stepIdx;
@@ -410,9 +420,7 @@
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[10px] font-mono uppercase tracking-widest">
-                          0{idx + 1}
-                        </span>
+                        <span className="text-[10px] font-mono uppercase tracking-widest">0{idx + 1}</span>
                         {isCompleted && (
                           <span className={`text-[10px] uppercase tracking-wider font-semibold ${isCurrent ? 'text-lavender' : 'text-olive'}`}>
                             {isCurrent ? 'Active' : 'Done'}
@@ -425,7 +433,6 @@
                 })}
               </div>
 
-              {/* Active Stage Description */}
               <div className="bg-ivory/80 border border-obsidian/10 rounded-xl px-4 py-3 text-xs sm:text-sm text-obsidian/80">
                 <span className="font-semibold text-obsidian">{FULFILMENT_STEPS[Math.max(0, stepIdx)]?.label}: </span>
                 {FULFILMENT_STEPS[Math.max(0, stepIdx)]?.desc}
@@ -444,7 +451,6 @@
             </div>
           )}
 
-          {/* Dedicated Courier & Live Shipment Tracking Panel */}
           <div className={`rounded-2xl p-4 sm:p-5 border ${
             isDispatchedOrDelivered
               ? 'bg-petrol text-ivory border-petrol'
@@ -462,9 +468,7 @@
                   <div className="space-y-1">
                     <p className="text-sm sm:text-base font-medium">
                       Courier Partner:{' '}
-                      <span className="font-semibold">
-                        {order.courier_partner || 'Assigned Courier Partner'}
-                      </span>
+                      <span className="font-semibold">{order.courier_partner || 'Assigned Courier Partner'}</span>
                     </p>
                     {order.tracking_number ? (
                       <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -481,9 +485,7 @@
                         </button>
                       </div>
                     ) : (
-                      <p className="text-xs text-ivory/80">
-                        Your parcel has been marked dispatched. Tracking ID will appear here shortly.
-                      </p>
+                      <p className="text-xs text-ivory/80">Your parcel has been marked dispatched. Tracking ID will appear here shortly.</p>
                     )}
                   </div>
                 ) : (
@@ -506,7 +508,6 @@
             </div>
           </div>
 
-          {/* Items & Payment Summary */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
             <div className="md:col-span-2 space-y-2.5">
               <p className="text-xs uppercase tracking-[0.18em] text-obsidian/55 font-medium">Items Ordered</p>
@@ -556,8 +557,7 @@
     // MAIN APPLICATION COMPONENT
     // =========================================================================
     function App() {
-      // Routing & UI State
-      const [activeView, setActiveView] = useState('home'); // home, core, unwearable, new, pdp, cart, checkout, account, track, about, legal, admin
+      const [activeView, setActiveView] = useState('home');
       const [selectedProduct, setSelectedProduct] = useState(null);
       const [legalTab, setLegalTab] = useState('size-guide');
       const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -566,12 +566,10 @@
       const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
       const [toastMsg, setToastMsg] = useState('');
 
-      // Store Data State
       const [products, setProducts] = useState([]);
       const [cms, setCms] = useState(DEFAULT_CMS);
       const [loadingStore, setLoadingStore] = useState(true);
 
-      // Cart State (Persistent in localStorage)
       const [cart, setCart] = useState(() => {
         try {
           return JSON.parse(localStorage.getItem('umbrella_cart_v2') || '[]');
@@ -582,20 +580,17 @@
       const [couponCode, setCouponCode] = useState('');
       const [appliedCoupon, setAppliedCoupon] = useState(null);
 
-      // Auth & Customer Orders State
       const [sessionUser, setSessionUser] = useState(null);
       const [isAdmin, setIsAdmin] = useState(false);
       const [customerOrders, setCustomerOrders] = useState([]);
       const [loadingCustomerOrders, setLoadingCustomerOrders] = useState(false);
 
-      // Guest Order Lookup State
       const [trackOrderNumber, setTrackOrderNumber] = useState('');
       const [trackContact, setTrackContact] = useState('');
       const [trackedGuestOrder, setTrackedGuestOrder] = useState(null);
       const [trackingLookupError, setTrackingLookupError] = useState('');
       const [isLookingUpOrder, setIsLookingUpOrder] = useState(false);
 
-      // Last Placed Order Confirmation
       const [lastPlacedOrder, setLastPlacedOrder] = useState(null);
 
       const showToast = useCallback((msg) => {
@@ -609,7 +604,6 @@
         } catch (e) {}
       }, [cart]);
 
-      // Fetch Products & Store Config from Supabase
       const loadStorefrontData = useCallback(async () => {
         setLoadingStore(true);
         try {
@@ -644,7 +638,6 @@
         }
       }, []);
 
-      // Fetch Customer Orders (Live from Supabase)
       const fetchCustomerOrders = useCallback(async (user) => {
         if (!user) {
           setCustomerOrders([]);
@@ -668,7 +661,6 @@
         }
       }, []);
 
-      // Check Admin Role
       const verifyAdminPrivilege = useCallback(async (user) => {
         if (!user) {
           setIsAdmin(false);
@@ -723,7 +715,6 @@
         };
       }, [loadStorefrontData, verifyAdminPrivilege, fetchCustomerOrders]);
 
-      // Live Polling for Active Customer Orders & Guest Tracked Order (Every 15s when viewing Account/Track)
       useEffect(() => {
         if (activeView !== 'account' && activeView !== 'track') return;
         const interval = setInterval(() => {
@@ -743,7 +734,6 @@
         return () => clearInterval(interval);
       }, [activeView, sessionUser, fetchCustomerOrders, trackedGuestOrder, trackOrderNumber, trackContact]);
 
-      // Guest Order Lookup Handler
       const handleGuestOrderLookup = async (e) => {
         if (e) e.preventDefault();
         if (!trackOrderNumber.trim() || !trackContact.trim()) {
@@ -773,7 +763,6 @@
         }
       };
 
-      // Cart Helpers
       const addToCart = (product, variant, qty = 1) => {
         if (!variant) {
           showToast('Please select a size first.');
@@ -868,7 +857,6 @@
           }
         } catch (e) {}
 
-        // Fallback built-in codes
         if (code === 'UMBRELLA10' && cartSubtotal >= 1499) {
           setAppliedCoupon({ code: 'UMBRELLA10', type: 'PERCENTAGE', value: 10, min_cart_value: 1499 });
           showToast('Coupon UMBRELLA10 applied (10% off)');
@@ -889,7 +877,6 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
-      // Filtered Products for Search
       const searchResults = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) return products.slice(0, 4);
@@ -901,7 +888,6 @@
         );
       }, [products, searchQuery]);
 
-      // If Admin Dashboard is Open
       if (activeView === 'admin') {
         return (
           <AdminDashboardShell
@@ -922,7 +908,6 @@
 
       return (
         <div className="min-h-screen flex flex-col bg-ivory text-obsidian">
-          {/* Announcement Bar */}
           <div className="bg-obsidian text-ivory text-[11px] tracking-[0.22em] uppercase py-2.5 px-4 text-center flex items-center justify-center gap-4">
             <span>{cms.announcement_bar}</span>
             <button
@@ -934,10 +919,8 @@
             </button>
           </div>
 
-          {/* Primary Navigation */}
           <header className="sticky top-0 z-40 bg-ivory/95 backdrop-blur-md border-b border-obsidian/10">
             <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
-              {/* Mobile Menu Trigger */}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -947,7 +930,6 @@
                 {mobileMenuOpen ? 'Close' : 'Menu'}
               </button>
 
-              {/* Desktop Left Navigation */}
               <nav className="hidden lg:flex items-center gap-7 text-xs uppercase tracking-[0.18em]">
                 <button type="button" onClick={() => navigateTo('new')} className="hover:opacity-60 transition">
                   New Arrivals
@@ -963,7 +945,6 @@
                 </button>
               </nav>
 
-              {/* Brand Wordmark */}
               <button
                 type="button"
                 onClick={() => navigateTo('home')}
@@ -972,7 +953,6 @@
                 UMBRELLA.CO
               </button>
 
-              {/* Right Utility Navigation */}
               <div className="flex items-center gap-4 sm:gap-6 text-xs uppercase tracking-[0.16em]">
                 <button
                   type="button"
@@ -1005,31 +985,19 @@
               </div>
             </div>
 
-            {/* Mobile Drawer Menu */}
             {mobileMenuOpen && (
               <div className="lg:hidden bg-ivory border-t border-obsidian/10 px-6 py-6 space-y-4 text-sm uppercase tracking-[0.18em]">
-                <button type="button" onClick={() => navigateTo('new')} className="block w-full text-left py-1.5">
-                  New Arrivals
-                </button>
-                <button type="button" onClick={() => navigateTo('core')} className="block w-full text-left py-1.5">
-                  Core Collection
-                </button>
-                <button type="button" onClick={() => navigateTo('unwearable')} className="block w-full text-left py-1.5">
-                  Unwearable Series
-                </button>
-                <button type="button" onClick={() => navigateTo('about')} className="block w-full text-left py-1.5">
-                  About
-                </button>
-                <button type="button" onClick={() => navigateTo('track')} className="block w-full text-left py-1.5 text-petrol font-semibold">
-                  Live Order Tracking
-                </button>
+                <button type="button" onClick={() => navigateTo('new')} className="block w-full text-left py-1.5">New Arrivals</button>
+                <button type="button" onClick={() => navigateTo('core')} className="block w-full text-left py-1.5">Core Collection</button>
+                <button type="button" onClick={() => navigateTo('unwearable')} className="block w-full text-left py-1.5">Unwearable Series</button>
+                <button type="button" onClick={() => navigateTo('about')} className="block w-full text-left py-1.5">About</button>
+                <button type="button" onClick={() => navigateTo('track')} className="block w-full text-left py-1.5 text-petrol font-semibold">Live Order Tracking</button>
                 <button type="button" onClick={() => navigateTo('account')} className="block w-full text-left py-1.5">
                   {sessionUser ? 'My Account & Orders' : 'Customer Sign In'}
                 </button>
               </div>
             )}
 
-            {/* Instant Search Bar Overlay */}
             {searchOpen && (
               <div className="bg-white border-t border-obsidian/10 px-4 sm:px-8 py-6 shadow-lg">
                 <div className="max-w-4xl mx-auto space-y-5">
@@ -1071,7 +1039,6 @@
             )}
           </header>
 
-          {/* Main Content Router */}
           <main className="flex-1">
             {activeView === 'home' && (
               <HomePage
@@ -1085,6 +1052,7 @@
             {(activeView === 'core' || activeView === 'unwearable' || activeView === 'new') && (
               <CollectionPage
                 mode={activeView}
+                cms={cms}
                 products={products}
                 onSelectProduct={(p) => navigateTo('pdp', p)}
               />
@@ -1093,6 +1061,7 @@
             {activeView === 'pdp' && selectedProduct && (
               <ProductDetailPage
                 product={selectedProduct}
+                cms={cms}
                 allProducts={products}
                 onAddToCart={addToCart}
                 onSelectProduct={(p) => navigateTo('pdp', p)}
@@ -1174,7 +1143,6 @@
             {activeView === 'legal' && <LegalAndSupportPage tab={legalTab} setTab={setLegalTab} cms={cms} />}
           </main>
 
-          {/* Footer */}
           <footer className="bg-obsidian text-ivory mt-20">
             <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 border-b border-white/10">
               <div className="space-y-4">
@@ -1194,34 +1162,18 @@
 
               <div className="space-y-3 text-xs uppercase tracking-[0.16em]">
                 <p className="text-ivory/40 font-semibold">Client Care</p>
-                <button type="button" onClick={() => navigateTo('track')} className="block text-lavender hover:text-ivory transition">
-                  Track Your Order Live
-                </button>
-                <button type="button" onClick={() => navigateTo('account')} className="block hover:text-lavender transition">
-                  Customer Account
-                </button>
-                <button type="button" onClick={() => navigateTo('legal', null, 'size-guide')} className="block hover:text-lavender transition">
-                  Unisex Size Guide
-                </button>
-                <button type="button" onClick={() => navigateTo('legal', null, 'shipping')} className="block hover:text-lavender transition">
-                  Shipping & Delivery
-                </button>
-                <button type="button" onClick={() => navigateTo('legal', null, 'returns')} className="block hover:text-lavender transition">
-                  Returns & Exchanges
-                </button>
+                <button type="button" onClick={() => navigateTo('track')} className="block text-lavender hover:text-ivory transition">Track Your Order Live</button>
+                <button type="button" onClick={() => navigateTo('account')} className="block hover:text-lavender transition">Customer Account</button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'size-guide')} className="block hover:text-lavender transition">Unisex Size Guide</button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'shipping')} className="block hover:text-lavender transition">Shipping & Delivery</button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'returns')} className="block hover:text-lavender transition">Returns & Exchanges</button>
               </div>
 
               <div className="space-y-3 text-xs uppercase tracking-[0.16em]">
                 <p className="text-ivory/40 font-semibold">Policies & Contact</p>
-                <button type="button" onClick={() => navigateTo('legal', null, 'contact')} className="block hover:text-lavender transition">
-                  Contact Studio
-                </button>
-                <button type="button" onClick={() => navigateTo('legal', null, 'privacy')} className="block hover:text-lavender transition">
-                  Privacy Policy
-                </button>
-                <button type="button" onClick={() => navigateTo('legal', null, 'terms')} className="block hover:text-lavender transition">
-                  Terms & Conditions
-                </button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'contact')} className="block hover:text-lavender transition">Contact Studio</button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'privacy')} className="block hover:text-lavender transition">Privacy Policy</button>
+                <button type="button" onClick={() => navigateTo('legal', null, 'terms')} className="block hover:text-lavender transition">Terms & Conditions</button>
                 <p className="text-ivory/50 pt-2 normal-case tracking-normal">{cms.support_email}</p>
               </div>
             </div>
@@ -1238,15 +1190,12 @@
             </div>
           </footer>
 
-          {/* Slide-Over Cart Drawer */}
           {cartDrawerOpen && (
             <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs">
               <div className="w-full max-w-md bg-ivory h-full flex flex-col justify-between p-6 shadow-2xl">
                 <div className="flex items-center justify-between pb-4 border-b border-obsidian/10">
                   <h2 className="font-editorial text-2xl">Shopping Bag ({cart.reduce((s, i) => s + i.quantity, 0)})</h2>
-                  <button type="button" onClick={() => setCartDrawerOpen(false)} className="text-xs uppercase tracking-widest">
-                    Close
-                  </button>
+                  <button type="button" onClick={() => setCartDrawerOpen(false)} className="text-xs uppercase tracking-widest">Close</button>
                 </div>
 
                 <div className="flex-1 overflow-y-auto py-4 space-y-4">
@@ -1275,21 +1224,9 @@
                             <p className="text-xs font-semibold mt-1">{formatINR(item.price)}</p>
                           </div>
                           <div className="flex items-center gap-3">
-                            <button
-                              type="button"
-                              onClick={() => updateCartQty(item.variant_id, -1)}
-                              className="w-7 h-7 rounded-lg border border-obsidian/20 text-xs"
-                            >
-                              −
-                            </button>
+                            <button type="button" onClick={() => updateCartQty(item.variant_id, -1)} className="w-7 h-7 rounded-lg border border-obsidian/20 text-xs">−</button>
                             <span className="text-xs font-medium">{item.quantity}</span>
-                            <button
-                              type="button"
-                              onClick={() => updateCartQty(item.variant_id, 1)}
-                              className="w-7 h-7 rounded-lg border border-obsidian/20 text-xs"
-                            >
-                              +
-                            </button>
+                            <button type="button" onClick={() => updateCartQty(item.variant_id, 1)} className="w-7 h-7 rounded-lg border border-obsidian/20 text-xs">+</button>
                           </div>
                         </div>
                       </div>
@@ -1336,7 +1273,6 @@
             </div>
           )}
 
-          {/* Toast Notification */}
           {toastMsg && (
             <div className="fixed bottom-5 right-5 z-50 bg-obsidian text-ivory px-5 py-3 rounded-xl shadow-xl text-xs tracking-wide border border-white/15">
               {toastMsg}
@@ -1347,7 +1283,7 @@
     }
 
     // =========================================================================
-    // HOMEPAGE (8-SECTION BRAND STRATEGY STRUCTURE)
+    // HOMEPAGE
     // =========================================================================
     function HomePage({ cms, products, onSelectProduct, onNavigate }) {
       const coreProducts = products.filter((p) => p.collection_slug === 'core-collection').slice(0, 4);
@@ -1367,7 +1303,6 @@
 
       return (
         <div>
-          {/* 1. Hero Section */}
           <section className="relative min-h-[78vh] sm:min-h-[86vh] flex items-end bg-obsidian text-ivory overflow-hidden">
             {cms.hero_video ? (
               <video
@@ -1417,7 +1352,6 @@
             </div>
           </section>
 
-          {/* 2. Featured Core Collection */}
           <section className="max-w-7xl mx-auto px-4 sm:px-8 py-20 space-y-10">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
@@ -1435,12 +1369,11 @@
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
               {(coreProducts.length > 0 ? coreProducts : products.slice(0, 3)).map((product) => (
-                <ProductCard key={product.id || product.sku} product={product} onSelect={() => onSelectProduct(product)} />
+                <ProductCard key={product.id || product.sku} product={product} cms={cms} onSelect={() => onSelectProduct(product)} />
               ))}
             </div>
           </section>
 
-          {/* 3. Brand Philosophy I */}
           <section className="bg-stone/35 border-y border-obsidian/10 py-20 px-4 sm:px-8">
             <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
               <div className="md:col-span-5">
@@ -1456,7 +1389,6 @@
             </div>
           </section>
 
-          {/* 4. Unwearable Series Editorial Showcase */}
           <section className="bg-obsidian text-ivory py-24 px-4 sm:px-8">
             <div className="max-w-7xl mx-auto space-y-12">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -1500,7 +1432,6 @@
             </div>
           </section>
 
-          {/* 5. Product Quality Breakdown */}
           <section className="max-w-7xl mx-auto px-4 sm:px-8 py-20 space-y-10">
             <div>
               <p className="text-xs uppercase tracking-[0.22em] text-obsidian/50 mb-2">Verified Specifications</p>
@@ -1522,7 +1453,6 @@
             </div>
           </section>
 
-          {/* 6. Brand Philosophy II */}
           <section className="max-w-4xl mx-auto px-4 sm:px-8 py-12 text-center space-y-4">
             <h2 className="font-editorial text-3xl sm:text-5xl">{cms.philosophy_2_title}</h2>
             <p className="text-sm sm:text-base text-obsidian/75 leading-relaxed max-w-2xl mx-auto">
@@ -1530,7 +1460,6 @@
             </p>
           </section>
 
-          {/* 7. Community & Newsletter */}
           <section className="max-w-5xl mx-auto px-4 sm:px-8 pt-10">
             <div className="bg-petrol text-ivory rounded-3xl p-8 sm:p-14 text-center space-y-5">
               <p className="text-xs uppercase tracking-[0.24em] text-lavender">Private Dispatch</p>
@@ -1564,9 +1493,10 @@
       );
     }
 
-    function ProductCard({ product, onSelect }) {
+    function ProductCard({ product, cms, onSelect }) {
       const primaryColour = product.variants?.[0]?.colour || 'Black';
       const primaryHex = product.variants?.[0]?.colour_hex || '#0D0D0D';
+      const offerActive = isOfferActive(cms, product);
       return (
         <div onClick={onSelect} className="cursor-pointer group space-y-3.5">
           <div className="aspect-[3/4] rounded-2xl overflow-hidden bg-stone/25 relative">
@@ -1575,17 +1505,9 @@
               alt={product.name}
               className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
             />
-            {product.compare_at_price && product.compare_at_price > product.price && (
+            {offerActive && (
               <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-obsidian text-ivory text-[10px] uppercase tracking-widest">
-              const offerActive =
-  siteContent?.offer_enabled &&
-  (!siteContent?.offer_ends_at || Date.now() < new Date(siteContent.offer_ends_at).getTime());
-
-{offerActive && (
-  <span className="inline-block rounded-full bg-black px-3 py-1 text-xs text-white">
-    {siteContent?.offer_label || "ARCHIVE OFFER"}
-  </span>
-)}
+                {cms?.offer_label || 'ARCHIVE OFFER'}
               </span>
             )}
           </div>
@@ -1599,7 +1521,7 @@
             </div>
             <div className="text-right">
               <p className="text-sm font-semibold">{formatINR(product.price)}</p>
-              {product.compare_at_price && product.compare_at_price > product.price && (
+              {offerActive && (
                 <p className="text-xs text-obsidian/45 line-through">{formatINR(product.compare_at_price)}</p>
               )}
             </div>
@@ -1611,7 +1533,7 @@
     // =========================================================================
     // COLLECTION PAGE
     // =========================================================================
-    function CollectionPage({ mode, products, onSelectProduct }) {
+    function CollectionPage({ mode, cms, products, onSelectProduct }) {
       const [sizeFilter, setSizeFilter] = useState('ALL');
       const [sortBy, setSortBy] = useState('featured');
 
@@ -1642,7 +1564,6 @@
             <p className="text-sm text-obsidian/75 leading-relaxed">{meta.desc}</p>
           </div>
 
-          {/* Filter & Sort Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-obsidian/10">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs uppercase tracking-widest text-obsidian/50 mr-1">Size:</span>
@@ -1677,7 +1598,7 @@
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
               {filtered.map((p) => (
-                <ProductCard key={p.id || p.sku} product={p} onSelect={() => onSelectProduct(p)} />
+                <ProductCard key={p.id || p.sku} product={p} cms={cms} onSelect={() => onSelectProduct(p)} />
               ))}
             </div>
           )}
@@ -1688,7 +1609,7 @@
     // =========================================================================
     // PRODUCT DETAIL PAGE (PDP)
     // =========================================================================
-    function ProductDetailPage({ product, allProducts, onAddToCart, onSelectProduct, onOpenSizeGuide }) {
+    function ProductDetailPage({ product, cms, allProducts, onAddToCart, onSelectProduct, onOpenSizeGuide }) {
       const [activeImgIdx, setActiveImgIdx] = useState(0);
       const [selectedSize, setSelectedSize] = useState('');
       const [pincode, setPincode] = useState('');
@@ -1705,6 +1626,7 @@
       const primaryColour = variants[0]?.colour || 'Black';
       const primaryHex = variants[0]?.colour_hex || '#0D0D0D';
       const viewLabels = ['Front View', 'Back View', 'Close-up Detail', 'Lookbook'];
+      const offerActive = isOfferActive(cms, product);
 
       const checkPincode = () => {
         if (!/^\d{6}$/.test(pincode.trim())) {
@@ -1719,7 +1641,6 @@
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 space-y-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
-            {/* Gallery */}
             <div className="lg:col-span-7 space-y-4">
               <div className="aspect-[3/4] rounded-3xl overflow-hidden bg-stone/25 relative">
                 <img
@@ -1749,7 +1670,6 @@
               )}
             </div>
 
-            {/* Product Details */}
             <div className="lg:col-span-5 space-y-7">
               <div className="space-y-2">
                 <p className="text-xs uppercase tracking-[0.22em] text-obsidian/55">
@@ -1758,7 +1678,7 @@
                 <h1 className="font-editorial text-3xl sm:text-5xl">{product.name}</h1>
                 <div className="flex items-baseline gap-3 pt-1">
                   <span className="text-xl font-semibold">{formatINR(product.price)}</span>
-                  {product.compare_at_price && product.compare_at_price > product.price && (
+                  {offerActive && (
                     <span className="text-sm text-obsidian/45 line-through">{formatINR(product.compare_at_price)}</span>
                   )}
                   <span className="text-xs text-obsidian/55">Inclusive of all taxes</span>
@@ -1767,7 +1687,6 @@
 
               <p className="text-sm text-obsidian/80 leading-relaxed">{product.description}</p>
 
-              {/* Colour */}
               <div className="space-y-2">
                 <p className="text-xs uppercase tracking-widest text-obsidian/60">
                   Colour: <span className="text-obsidian font-semibold">{primaryColour}</span>
@@ -1778,7 +1697,6 @@
                 </div>
               </div>
 
-              {/* Unisex Size Selector */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs uppercase tracking-widest text-obsidian/60">Select Unisex Size</span>
@@ -1823,7 +1741,6 @@
                 )}
               </div>
 
-              {/* Add to Bag CTA */}
               <button
                 type="button"
                 onClick={() => onAddToCart(product, activeVariant, 1)}
@@ -1832,7 +1749,6 @@
                 {selectedSize ? `Add to Bag — ${formatINR(product.price)}` : 'Select a Size'}
               </button>
 
-              {/* Delivery PIN Code Checker */}
               <div className="bg-white border border-obsidian/10 rounded-2xl p-4 space-y-2.5">
                 <p className="text-xs uppercase tracking-widest text-obsidian/60 font-medium">Check Delivery & Live Tracking</p>
                 <div className="flex gap-2">
@@ -1855,7 +1771,6 @@
                 {pincodeStatus && <p className="text-xs text-petrol">{pincodeStatus}</p>}
               </div>
 
-              {/* Garment Specifications */}
               <div className="border-t border-obsidian/10 pt-5 space-y-3 text-xs">
                 <div className="flex justify-between py-1 border-b border-obsidian/5">
                   <span className="text-obsidian/55 uppercase tracking-wider">Fabric & Weight</span>
@@ -1881,13 +1796,12 @@
             </div>
           </div>
 
-          {/* Related Pieces */}
           {related.length > 0 && (
             <div className="pt-10 border-t border-obsidian/10 space-y-8">
               <h2 className="font-editorial text-3xl">Complete the Archive</h2>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
                 {related.map((p) => (
-                  <ProductCard key={p.id || p.sku} product={p} onSelect={() => onSelectProduct(p)} />
+                  <ProductCard key={p.id || p.sku} product={p} cms={cms} onSelect={() => onSelectProduct(p)} />
                 ))}
               </div>
             </div>
@@ -2013,7 +1927,7 @@
     }
 
     // =========================================================================
-    // CHECKOUT PAGE (LIVE RAZORPAY + COD + ATOMIC SUPABASE ORDER CREATION)
+    // CHECKOUT PAGE
     // =========================================================================
     function CheckoutPage({
       cart,
@@ -2052,7 +1966,6 @@
           quantity: item.quantity
         }));
 
-        // Try atomic RPC first, fallback to direct insert if seed items are used
         let createdOrder = null;
         try {
           const { data, error } = await supabaseClient.rpc('place_storefront_order', {
@@ -2272,7 +2185,6 @@
               </div>
             </div>
 
-            {/* Summary Column */}
             <div className="lg:col-span-5 bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-5 h-fit">
               <h2 className="font-editorial text-2xl">Your Archive Order</h2>
               <div className="divide-y divide-obsidian/10">
@@ -2355,9 +2267,7 @@
           <form onSubmit={onLookup} className="bg-white border border-obsidian/15 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">
-                  Order Number *
-                </label>
+                <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">Order Number *</label>
                 <input
                   type="text"
                   required
@@ -2368,9 +2278,7 @@
                 />
               </div>
               <div>
-                <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">
-                  Email or 10-Digit Mobile *
-                </label>
+                <label className="block text-[11px] uppercase tracking-widest text-obsidian/60 mb-1.5">Email or 10-Digit Mobile *</label>
                 <input
                   type="text"
                   required
@@ -2429,7 +2337,7 @@
     // CUSTOMER ACCOUNT & LIVE ORDERS PORTAL
     // =========================================================================
     function CustomerAccountPage({ sessionUser, orders, loadingOrders, onRefreshOrders, showToast, onNavigate }) {
-      const [authMode, setAuthMode] = useState('signin'); // signin | signup
+      const [authMode, setAuthMode] = useState('signin');
       const [email, setEmail] = useState('');
       const [password, setPassword] = useState('');
       const [fullName, setFullName] = useState('');
@@ -2748,7 +2656,7 @@
     }
 
     // =========================================================================
-    // OWNER ADMIN DASHBOARD OS (WITH ENHANCED DISPATCH & LIVE TRACKING ENTRY)
+    // OWNER ADMIN DASHBOARD OS
     // =========================================================================
     function AdminDashboardShell({ sessionUser, isAdmin, onVerifyAdmin, onExitAdmin, cms, setCms, showToast, toastMsg }) {
       const [adminEmail, setAdminEmail] = useState(sessionUser?.email || 'karamjitsinghwalia10@gmail.com');
@@ -2756,7 +2664,7 @@
       const [authErr, setAuthErr] = useState('');
       const [authBusy, setAuthBusy] = useState(false);
 
-      const [adminTab, setAdminTab] = useState('orders'); // dashboard, products, editor, inventory, orders, cms
+      const [adminTab, setAdminTab] = useState('orders');
       const [adminProducts, setAdminProducts] = useState([]);
       const [adminPrivateCosts, setAdminPrivateCosts] = useState({});
       const [adminOrders, setAdminOrders] = useState([]);
@@ -2830,7 +2738,6 @@
         }
       };
 
-      // Admin Login Gate
       if (!sessionUser || !isAdmin) {
         return (
           <div className="min-h-screen bg-obsidian text-ivory flex items-center justify-center px-4">
@@ -2878,7 +2785,6 @@
         );
       }
 
-      // Compute Admin Metrics
       const totalGrossSales = adminOrders
         .filter((o) => o.fulfilment_status !== 'Cancelled' && o.fulfilment_status !== 'Refunded')
         .reduce((s, o) => s + Number(o.total_amount || 0), 0);
@@ -2889,7 +2795,6 @@
 
       return (
         <div className="min-h-screen bg-ivory text-obsidian flex flex-col lg:flex-row">
-          {/* Admin Sidebar */}
           <aside className="w-full lg:w-64 bg-obsidian text-ivory p-6 flex flex-col justify-between shrink-0">
             <div className="space-y-6">
               <div>
@@ -2940,7 +2845,6 @@
             </div>
           </aside>
 
-          {/* Admin Main Workspace */}
           <div className="flex-1 p-5 sm:p-10 space-y-8 overflow-y-auto">
             {adminTab === 'dashboard' && (
               <div className="space-y-6">
@@ -3162,7 +3066,6 @@
         const nextStatus = overrideStatus || fulfilmentStatus;
         setSaving(true);
         try {
-          // If cancelling/refunding, use atomic restock RPC
           if ((nextStatus === 'Cancelled' || nextStatus === 'Refunded') && order.fulfilment_status !== nextStatus) {
             await supabaseClient.rpc('admin_cancel_and_restock', {
               p_order_id: order.id,
@@ -3183,7 +3086,6 @@
 
           if (ordErr) throw ordErr;
 
-          // Upsert admin-only private cost & notes
           await supabaseClient.from('admin_order_private').upsert({
             order_id: order.id,
             supplier_cost: Number(supplierCost || 0),
@@ -3209,7 +3111,6 @@
 
       return (
         <div className="bg-white border border-obsidian/15 rounded-3xl p-6 space-y-5 shadow-sm">
-          {/* Top Summary */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-obsidian/10">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -3248,7 +3149,6 @@
             </div>
           </div>
 
-          {/* Items & Shipping */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
             <div className="bg-ivory/70 rounded-2xl p-4 space-y-1.5">
               <p className="uppercase tracking-widest text-obsidian/50 font-semibold">Garments Ordered</p>
@@ -3271,7 +3171,6 @@
               )}
             </div>
 
-            {/* Admin-Only Private Profit Card */}
             <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2">
               <p className="uppercase tracking-widest text-amber-900 font-semibold">Owner-Only Margin (Hidden from Customer)</p>
               <div className="flex items-center justify-between gap-2">
@@ -3290,7 +3189,6 @@
             </div>
           </div>
 
-          {/* Live Customer Tracking & Fulfilment Status Controls */}
           <div className="bg-stone/25 border border-obsidian/15 rounded-2xl p-4 sm:p-5 space-y-4">
             <p className="text-xs uppercase tracking-[0.18em] font-semibold text-petrol">
               Customer-Visible Live Fulfilment & Courier Tracking
@@ -3380,7 +3278,7 @@
       const [description, setDescription] = useState(product?.description || '');
       const [collectionSlug, setCollectionSlug] = useState(product?.collection_slug || 'core-collection');
       const [price, setPrice] = useState(product?.price || 1699);
-      const [comparePrice, setComparePrice] = useState(product?.compare_at_price || 2199);
+      const [comparePrice, setComparePrice] = useState(product?.compare_at_price ?? 2199);
       const [cost, setCost] = useState(privateCost || 600);
       const [gsm, setGsm] = useState(product?.gsm || '220 GSM');
       const [fit, setFit] = useState(product?.fit || 'Unisex Relaxed / Regular Fit');
@@ -3530,6 +3428,10 @@
               <input type="number" required value={price} onChange={(e) => setPrice(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
             </div>
             <div>
+              <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Compare-at Price (₹)</label>
+              <input type="number" value={comparePrice} onChange={(e) => setComparePrice(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
+            </div>
+            <div>
               <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Private Supplier Cost (₹)</label>
               <input type="number" value={cost} onChange={(e) => setCost(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-sm" />
             </div>
@@ -3593,9 +3495,13 @@
     // ADMIN WEBSITE CONTENT (CMS) & RAZORPAY KEY EDITOR
     // =========================================================================
     function AdminCmsSection({ cms, setCms, showToast }) {
-      const [form, setForm] = useState(cms);
+      const [form, setForm] = useState({ ...DEFAULT_CMS, ...cms });
       const [saving, setSaving] = useState(false);
       const [uploadingMedia, setUploadingMedia] = useState(false);
+
+      useEffect(() => {
+        setForm({ ...DEFAULT_CMS, ...cms });
+      }, [cms]);
 
       const handleMediaUpload = async (e, fieldName) => {
         const file = e.target.files?.[0];
@@ -3683,55 +3589,57 @@
               </div>
             </div>
           </div>
-<div className="mt-6 pt-6 border-t border-obsidian/10 space-y-4">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-obsidian/60">
-                      Seasonal / Lot Offer Toggle
-                    </label>
-                    <p className="text-xs text-obsidian/50 mt-0.5">
-                      Turn the offer badge on/off and set an optional end date.
-                    </p>
-                  </div>
-                  <label className="inline-flex items-center gap-2 cursor-pointer text-xs uppercase tracking-widest text-obsidian">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(form.offer_enabled)}
-                      onChange={(e) => setForm({ ...form, offer_enabled: e.target.checked })}
-                      className="h-4 w-4 accent-obsidian"
-                    />
-                    {form.offer_enabled ? 'Active' : 'Hidden'}
-                  </label>
-                </div>
 
-                {form.offer_enabled && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">
-                        Offer Label (Season / Lot)
-                      </label>
-                      <input
-                        type="text"
-                        value={form.offer_label || 'ARCHIVE OFFER'}
-                        onChange={(e) => setForm({ ...form, offer_label: e.target.value })}
-                        placeholder="e.g. ARCHIVE OFFER, WINTER LOT 02"
-                        className="w-full px-4 py-2.5 rounded-xl border border-obsidian/15 bg-white text-sm text-obsidian"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">
-                        Auto-End Date & Time (Optional)
-                      </label>
-                      <input
-                        type="datetime-local"
-                        value={form.offer_ends_at || ''}
-                        onChange={(e) => setForm({ ...form, offer_ends_at: e.target.value })}
-                        className="w-full px-4 py-2.5 rounded-xl border border-obsidian/15 bg-white text-sm text-obsidian"
-                      />
-                    </div>
-                  </div>
-                )}
+          <div className="mt-6 pt-6 border-t border-obsidian/10 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60">
+                  Seasonal / Lot Offer Toggle
+                </label>
+                <p className="text-xs text-obsidian/50 mt-0.5">
+                  Turn the offer badge and compare-at price on/off, or set an auto-end date.
+                </p>
               </div>
+              <label className="inline-flex items-center gap-2 cursor-pointer text-xs uppercase tracking-widest text-obsidian">
+                <input
+                  type="checkbox"
+                  checked={form.offer_enabled !== false}
+                  onChange={(e) => setForm({ ...form, offer_enabled: e.target.checked })}
+                  className="h-4 w-4 accent-obsidian"
+                />
+                {form.offer_enabled !== false ? 'Active' : 'Hidden'}
+              </label>
+            </div>
+
+            {form.offer_enabled !== false && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">
+                    Offer Label (Season / Lot)
+                  </label>
+                  <input
+                    type="text"
+                    value={form.offer_label || 'ARCHIVE OFFER'}
+                    onChange={(e) => setForm({ ...form, offer_label: e.target.value })}
+                    placeholder="e.g. ARCHIVE OFFER, WINTER LOT 02"
+                    className="w-full px-4 py-2.5 rounded-xl border border-obsidian/15 bg-white text-sm text-obsidian"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">
+                    Auto-End Date & Time (Optional)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={form.offer_ends_at || ''}
+                    onChange={(e) => setForm({ ...form, offer_ends_at: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-obsidian/15 bg-white text-sm text-obsidian"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           <button
             type="submit"
             disabled={saving}
