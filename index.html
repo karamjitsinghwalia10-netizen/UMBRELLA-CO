@@ -6,6 +6,12 @@
   <title>UMBRELLA.CO — Contemporary Unisex Fashion Label</title>
   <meta name="google-site-verification" content="DyLaZo43Ncz1ZEGmT0JK46_w9jOEpFk7uAthDpqvfaQ" />
   <meta name="description" content="UMBRELLA.CO — Contemporary clothing shaped by considered design, individual expression and everyday versatility." />
+    <link rel="canonical" href="https://umbrellaco.vercel.app/" />
+    <meta property="og:title" content="UMBRELLA.CO — Contemporary Unisex Fashion Label" />
+    <meta property="og:description" content="UMBRELLA.CO — Contemporary clothing shaped by considered design, individual expression and everyday versatility." />
+    <meta property="og:url" content="https://umbrellaco.vercel.app/" />
+    <meta property="og:image" content="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=1600&auto=format&fit=crop" />
+    <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -557,8 +563,33 @@
     // =========================================================================
     // MAIN APPLICATION COMPONENT
     // =========================================================================
+    function slugify(text) {
+      return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+    function productSlug(product) {
+      return slugify(product && product.name) || (product && product.slug) || '';
+    }
+    function parseRoute(pathname) {
+      const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+      if (clean === '/shop') return { view: 'new', slug: null };
+      const match = clean.match(/^\/product\/([^/]+)$/);
+      if (match) return { view: 'pdp', slug: decodeURIComponent(match[1]) };
+      return { view: 'home', slug: null };
+    }
+    function routePathForView(view, payload) {
+      if (view === 'pdp' && payload) return '/product/' + productSlug(payload);
+      if (view === 'new' || view === 'core' || view === 'unwearable') return '/shop';
+      return '/';
+    }
+    function routeClick(event, fn) {
+      if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) return;
+      if (event) event.preventDefault();
+      fn();
+    }
     function App() {
-      const [activeView, setActiveView] = useState('home');
+      const initialRoute = parseRoute(window.location.pathname);
+      const [activeView, setActiveView] = useState(initialRoute.view);
+      const [pendingSlug, setPendingSlug] = useState(initialRoute.slug);
       const [selectedProduct, setSelectedProduct] = useState(null);
       const [legalTab, setLegalTab] = useState('size-guide');
       const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -622,7 +653,8 @@
             const allVars = varRes?.data || [];
             const mapped = prodRes.data.map((p) => ({
               ...p,
-              images: Array.isArray(p.images) && p.images.length > 0
+              slug: slugify(p.name) || p.slug,
+          images: Array.isArray(p.images) && p.images.length > 0
                 ? p.images
                 : ['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=1000&q=85'],
               variants: allVars.filter((v) => v.product_id === p.id)
@@ -869,12 +901,94 @@
         }
       };
 
+      useEffect(() => {
+        if (!pendingSlug || loadingStore) return;
+        const found = products.find((p) => productSlug(p) === pendingSlug || p.slug === pendingSlug);
+        if (found) {
+          setSelectedProduct(found);
+          setActiveView('pdp');
+        } else {
+          window.history.replaceState({}, '', '/shop');
+          setActiveView('new');
+        }
+        setPendingSlug(null);
+      }, [pendingSlug, products, loadingStore]);
+
+      useEffect(() => {
+        const onPopState = () => {
+          const route = parseRoute(window.location.pathname);
+          if (route.slug) {
+            setPendingSlug(route.slug);
+          } else {
+            setActiveView(route.view);
+          }
+          window.scrollTo(0, 0);
+        };
+        window.addEventListener('popstate', onPopState);
+        return () => window.removeEventListener('popstate', onPopState);
+      }, []);
+
+      useEffect(() => {
+        const base = 'https://umbrellaco.vercel.app';
+        let title = 'UMBRELLA.CO — Contemporary Unisex Fashion Label';
+        let description = 'UMBRELLA.CO — Contemporary clothing shaped by considered design, individual expression and everyday versatility.';
+        let path = '/';
+        let image = 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=1600&auto=format&fit=crop';
+        if (activeView === 'new' || activeView === 'core' || activeView === 'unwearable') {
+          title = 'Shop — UMBRELLA.CO';
+          description = 'Shop UMBRELLA.CO contemporary unisex tees — heavyweight basics and graphic pieces designed in India.';
+          path = '/shop';
+        }
+        if (activeView === 'pdp' && selectedProduct) {
+          title = selectedProduct.name + ' — ₹' + selectedProduct.price + ' | UMBRELLA.CO';
+          description = selectedProduct.description || description;
+          path = '/product/' + productSlug(selectedProduct);
+          if (selectedProduct.images && selectedProduct.images[0]) image = selectedProduct.images[0];
+        }
+        document.title = title;
+        const setMeta = (selector, value) => {
+          const el = document.querySelector(selector);
+          if (el) el.setAttribute('content', value);
+        };
+        setMeta('meta[name="description"]', description);
+        setMeta('meta[property="og:title"]', title);
+        setMeta('meta[property="og:description"]', description);
+        setMeta('meta[property="og:url"]', base + path);
+        setMeta('meta[property="og:image"]', image);
+        const canonical = document.querySelector('link[rel="canonical"]');
+        if (canonical) canonical.setAttribute('href', base + path);
+        let jsonLd = document.getElementById('product-jsonld');
+        if (activeView === 'pdp' && selectedProduct) {
+          if (!jsonLd) {
+            jsonLd = document.createElement('script');
+            jsonLd.type = 'application/ld+json';
+            jsonLd.id = 'product-jsonld';
+            document.head.appendChild(jsonLd);
+          }
+          jsonLd.textContent = JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: selectedProduct.name,
+            description: description,
+            image: image,
+            url: base + path,
+            offers: { '@type': 'Offer', priceCurrency: 'INR', price: selectedProduct.price, availability: 'https://schema.org/InStock', url: base + path }
+          });
+        } else if (jsonLd) {
+          jsonLd.remove();
+        }
+      }, [activeView, selectedProduct]);
+
       const navigateTo = (view, product = null, legalSection = null) => {
         if (product) setSelectedProduct(product);
         if (legalSection) setLegalTab(legalSection);
         setActiveView(view);
         setMobileMenuOpen(false);
         setSearchOpen(false);
+        if (view !== 'checkout' && view !== 'cart' && view !== 'admin') {
+          const path = routePathForView(view, product);
+          if (window.location.pathname !== path) window.history.pushState({}, '', path);
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
@@ -932,18 +1046,22 @@
               </button>
 
               <nav className="hidden lg:flex items-center gap-7 text-xs uppercase tracking-[0.18em]">
-                <button type="button" onClick={() => navigateTo('new')} className="hover:opacity-60 transition">
+                <a href="/shop" onClick={(e) => routeClick(e, () => navigateTo('new'))}
+className="hover:opacity-60 transition">
                   New Arrivals
-                </button>
-                <button type="button" onClick={() => navigateTo('core')} className="hover:opacity-60 transition">
+                </a>
+                <a href="/shop" onClick={(e) => routeClick(e, () => navigateTo('core'))}
+className="hover:opacity-60 transition">
                   Core Collection
-                </button>
-                <button type="button" onClick={() => navigateTo('unwearable')} className="hover:opacity-60 transition">
+                </a>
+                <a href="/shop" onClick={(e) => routeClick(e, () => navigateTo('unwearable'))}
+className="hover:opacity-60 transition">
                   Unwearable Series
-                </button>
-                <button type="button" onClick={() => navigateTo('about')} className="hover:opacity-60 transition">
+                </a>
+                <a href="/" onClick={(e) => routeClick(e, () => navigateTo('about'))}
+className="hover:opacity-60 transition">
                   About
-                </button>
+                </a>
               </nav>
 
               <button
@@ -988,10 +1106,14 @@
 
             {mobileMenuOpen && (
               <div className="lg:hidden bg-ivory border-t border-obsidian/10 px-6 py-6 space-y-4 text-sm uppercase tracking-[0.18em]">
-                <button type="button" onClick={() => navigateTo('new')} className="block w-full text-left py-1.5">New Arrivals</button>
-                <button type="button" onClick={() => navigateTo('core')} className="block w-full text-left py-1.5">Core Collection</button>
-                <button type="button" onClick={() => navigateTo('unwearable')} className="block w-full text-left py-1.5">Unwearable Series</button>
-                <button type="button" onClick={() => navigateTo('about')} className="block w-full text-left py-1.5">About</button>
+                <a href="/shop" onClick={(e) => routeClick(e, () => navigateTo('new'))}
+className="block w-full text-left py-1.5">New Arrivals</a>
+                <a href="/shop" onClick={(e) => routeClick(e, () => navigateTo('core'))}
+className="block w-full text-left py-1.5">Core Collection</a>
+                <a href="/shop" onClick={(e) => routeClick(e, () => navigateTo('unwearable'))}
+className="block w-full text-left py-1.5">Unwearable Series</a>
+                <a href="/" onClick={(e) => routeClick(e, () => navigateTo('about'))}
+className="block w-full text-left py-1.5">About</a>
                 <button type="button" onClick={() => navigateTo('track')} className="block w-full text-left py-1.5 text-petrol font-semibold">Live Order Tracking</button>
                 <button type="button" onClick={() => navigateTo('account')} className="block w-full text-left py-1.5">
                   {sessionUser ? 'My Account & Orders' : 'Customer Sign In'}
@@ -1155,10 +1277,14 @@
 
               <div className="space-y-3 text-xs uppercase tracking-[0.16em]">
                 <p className="text-ivory/40 font-semibold">Collections</p>
-                <button type="button" onClick={() => navigateTo('new')} className="block hover:text-lavender transition">New Arrivals</button>
-                <button type="button" onClick={() => navigateTo('core')} className="block hover:text-lavender transition">Core Collection</button>
-                <button type="button" onClick={() => navigateTo('unwearable')} className="block hover:text-lavender transition">Unwearable Series</button>
-                <button type="button" onClick={() => navigateTo('about')} className="block hover:text-lavender transition">Brand Philosophy</button>
+                <a href="/shop" onClick={(e) => routeClick(e, () => navigateTo('new'))}
+className="block hover:text-lavender transition">New Arrivals</a>
+                <a href="/shop" onClick={(e) => routeClick(e, () => navigateTo('core'))}
+className="block hover:text-lavender transition">Core Collection</a>
+                <a href="/shop" onClick={(e) => routeClick(e, () => navigateTo('unwearable'))}
+className="block hover:text-lavender transition">Unwearable Series</a>
+                <a href="/" onClick={(e) => routeClick(e, () => navigateTo('about'))}
+className="block hover:text-lavender transition">Brand Philosophy</a>
               </div>
 
               <div className="space-y-3 text-xs uppercase tracking-[0.16em]">
@@ -1334,20 +1460,20 @@
                   {cms.hero_subtext}
                 </p>
                 <div className="pt-2 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('core')}
+                  <a
+                    href="/shop"
+                    onClick={(e) => routeClick(e, () => onNavigate('core'))}
                     className="px-7 py-3.5 rounded-xl bg-ivory text-obsidian hover:bg-stone text-xs uppercase tracking-[0.2em] font-semibold transition"
                   >
                     {cms.hero_cta}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('unwearable')}
+                  </a>
+                  <a
+                    href="/shop"
+                    onClick={(e) => routeClick(e, () => onNavigate('unwearable'))}
                     className="px-7 py-3.5 rounded-xl border border-ivory/40 text-ivory hover:bg-white/10 text-xs uppercase tracking-[0.2em] transition"
                   >
                     Unwearable Series
-                  </button>
+                  </a>
                 </div>
               </div>
             </div>
@@ -1499,7 +1625,7 @@
       const primaryHex = product.variants?.[0]?.colour_hex || '#0D0D0D';
       const offerActive = isOfferActive(cms, product);
       return (
-        <div onClick={onSelect} className="cursor-pointer group space-y-3.5">
+        <a href={'/product/' + productSlug(product)} onClick={(e) => routeClick(e, onSelect)} className="cursor-pointer group space-y-3.5 block">
           <div className="aspect-[3/4] rounded-2xl overflow-hidden bg-stone/25 relative">
             <img
               src={product.images?.[0]}
@@ -1527,7 +1653,7 @@
               )}
             </div>
           </div>
-        </div>
+        </a>
       );
     }
 
