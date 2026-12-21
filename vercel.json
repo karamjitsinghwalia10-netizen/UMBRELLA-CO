@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/shop", "destination": "/index.html" },
-    { "source": "/product/:slug", "destination": "/index.html" }
+    { "source": "/product/:slug", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" }
   ]
 }
