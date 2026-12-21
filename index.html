@@ -173,7 +173,7 @@
       support_email: 'care@umbrellaco.in',
       support_phone: '+91 98200 00000',
       studio_address: 'Pune & Mumbai, Maharashtra, India',
-      return_policy_text: '7-day size exchange or return on unworn garments with original tags intact. Custom or limited drop pieces are eligible for size exchange subject to stock availability.',
+      return_policy_text: 'Size exchanges are available within 7 days of delivery for unworn pieces with tags intact. For a size exchange, you pay the return shipping and UMBRELLA.CO pays to reship the exchanged size. Custom or limited drop pieces are eligible for size exchange subject to stock availability. If you receive a damaged, defective, or wrong item, contact us within 48 hours of delivery with photos and UMBRELLA.CO will arrange a replacement or refund at no shipping cost to you.',
       shipping_policy_text: 'Orders are processed within 24–48 hours through our fulfilment studio and dispatched via tracked courier partners across India (3–6 business days). Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above.',
       privacy_policy_text: 'We collect only the contact and shipping details required to fulfil and track your UMBRELLA.CO orders. Payments are encrypted via Razorpay.',
       offer_enabled: true,
@@ -1306,7 +1306,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
             </div>
 
             <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ivory/50">
-              <p>{`© ${new Date().getFullYear()} UMBRELLA.CO. All rights reserved.`} {' · Secure payments via Razorpay'}</p><p>Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above</p>
+              <p>{`© ${new Date().getFullYear()} UMBRELLA.CO. All rights reserved.`} {' · Secure prepaid payments via Razorpay · No COD'}</p><p>Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above</p>
             </div>
           </footer>
 
@@ -1321,7 +1321,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                 <div className="flex-1 overflow-y-auto py-4 space-y-4">
                   {cart.length === 0 ? (
                     <div className="text-center py-20 space-y-4">
-                      <p className="text-sm text-obsidian/60">Your bag is currently empty.</p><p className="text-xs text-obsidian/65 mt-3">Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above</p><p className="text-xs text-obsidian/65 mt-3">Secure payments via Razorpay</p>
+                      <p className="text-sm text-obsidian/60">Your bag is currently empty.</p><p className="text-xs text-obsidian/65 mt-3">Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above</p><p className="text-xs text-obsidian/65 mt-3">Secure prepaid payments via Razorpay · No COD</p>
                       <button
                         type="button"
                         onClick={() => {
@@ -1867,7 +1867,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                 {selectedSize ? `Add to Bag — ${formatINR(product.price)}` : 'Select a Size'}
               </button>
 
-              <div className="text-xs text-obsidian/70 space-y-1"><p>Dispatched in 24–48 hours · Delivery in 3–6 business days across India</p><p>Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above</p><p>Size exchange within 7 days of delivery</p><p className="font-medium text-obsidian/80">Secure payments via Razorpay</p></div><div className="bg-white border border-obsidian/10 rounded-2xl p-4 space-y-2.5">
+              <div className="text-xs text-obsidian/70 space-y-1"><p>Dispatched in 24–48 hours · Delivery in 3–6 business days across India</p><p>Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above</p><p>Size exchange within 7 days of delivery (return shipping by customer)</p><p className="font-medium text-obsidian/80">Secure prepaid payments via Razorpay · No COD</p></div><div className="bg-white border border-obsidian/10 rounded-2xl p-4 space-y-2.5">
                 <p className="text-xs uppercase tracking-widest text-obsidian/60 font-medium">Check Delivery & Live Tracking</p>
                 <div className="flex gap-2">
                   <input
@@ -1956,7 +1956,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
               className="px-7 py-3.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest font-semibold"
             >
               Explore Collection
-            </button><p className="text-xs text-obsidian/65">Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above</p><p className="text-xs text-obsidian/65">Secure payments via Razorpay</p>
+            </button><p className="text-xs text-obsidian/65">Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above</p><p className="text-xs text-obsidian/65">Secure prepaid payments via Razorpay · No COD</p>
           </div>
         );
       }
@@ -2037,7 +2037,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                 className="w-full py-4 rounded-2xl bg-obsidian text-ivory text-xs uppercase tracking-[0.2em] font-semibold hover:bg-obsidian/90 transition"
               >
                 Proceed to Checkout
-              </button><p className="text-center text-xs text-obsidian/65">Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above</p><p className="text-center text-xs text-obsidian/65">Secure payments via Razorpay</p>
+              </button><p className="text-center text-xs text-obsidian/65">Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above</p><p className="text-center text-xs text-obsidian/65">Secure prepaid payments via Razorpay · No COD</p>
             </div>
           </div>
         </div>
@@ -2274,7 +2274,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
 
               <div className="space-y-4 pt-4 border-t border-obsidian/10">
                 <h2 className="font-editorial text-2xl">3. Payment Method</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3">
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('RAZORPAY')}
@@ -2287,18 +2287,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                       UPI, GPay, PhonePe, Cards & Netbanking
                     </p>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('COD')}
-                    className={`p-4 rounded-2xl border text-left transition ${
-                      paymentMethod === 'COD' ? 'border-obsidian bg-obsidian text-ivory' : 'border-obsidian/15 bg-ivory'
-                    }`}
-                  >
-                    <p className="text-xs uppercase tracking-widest font-semibold">Cash on Delivery</p>
-                    <p className={`text-xs mt-1 ${paymentMethod === 'COD' ? 'text-ivory/75' : 'text-obsidian/60'}`}>
-                      Pay in cash or UPI upon doorstep delivery
-                    </p>
-                  </button>
+                  {/* Prepaid only: no COD */}
                 </div>
               </div>
             </div>
@@ -2739,7 +2728,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
           {tab === 'returns' && (
             <div className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-4">
               <h1 className="font-editorial text-3xl">Returns & Exchanges</h1>
-              <p className="text-sm text-obsidian/80 leading-relaxed">{cms.return_policy_text}</p>
+              <p className="text-sm text-obsidian/80 leading-relaxed">{(cms.return_policy_text || '').replace('7-day size exchange or return on unworn garments with original tags intact. Custom or limited drop pieces are eligible for size exchange subject to stock availability.', 'Size exchanges are available within 7 days of delivery for unworn pieces with tags intact. For a size exchange, you pay the return shipping and UMBRELLA.CO pays to reship the exchanged size. Custom or limited drop pieces are eligible for size exchange subject to stock availability. If you receive a damaged, defective, or wrong item, contact us within 48 hours of delivery with photos and UMBRELLA.CO will arrange a replacement or refund at no shipping cost to you.')}</p>
             </div>
           )}
 
