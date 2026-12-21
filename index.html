@@ -44,7 +44,7 @@
   </script>
   <style>
     html { scroll-behavior: smooth; background-color: #F6F5F0; color: #0D0D0D; }
-    body { font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
+    html, body { max-width: 100%; overflow-x: hidden; } body { font-family: 'Plus Jakarta Sans', sans-serif; } *, *::before, *::after { box-sizing: border-box; } img, video, table { max-width: 100%; } @media (max-width: 640px) { th, td { padding-left: 6px !important; padding-right: 6px !important; } }
     .font-editorial { font-family: 'Cormorant Garamond', Georgia, serif; }
     @keyframes kenBurns {
       0% { transform: scale(1) translate3d(0, 0, 0); }
@@ -1174,7 +1174,7 @@ className="block w-full text-left py-1.5">About</a>
 
             {(activeView === 'core' || activeView === 'unwearable' || activeView === 'new') && (
               <CollectionPage
-                mode={activeView}
+                mode={activeView} loading={loadingStore}
                 cms={cms}
                 products={products}
                 onSelectProduct={(p) => navigateTo('pdp', p)}
@@ -1653,7 +1653,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
     // =========================================================================
     // COLLECTION PAGE
     // =========================================================================
-    function CollectionPage({ mode, cms, products, onSelectProduct }) {
+    function CollectionPage({ mode, cms, products, loading, onSelectProduct }) {
       const [sizeFilter, setSizeFilter] = useState('ALL');
       const [sortBy, setSortBy] = useState('featured');
 
@@ -1713,7 +1713,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
 
           {filtered.length === 0 ? (
             <div className="py-20 text-center text-sm text-obsidian/60">
-              No pieces match the selected filter. Try clearing the size filter.
+              {loading ? 'Loading pieces…' : 'No pieces match the selected filter.'} Try clearing the size filter.
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
