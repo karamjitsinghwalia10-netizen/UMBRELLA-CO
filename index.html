@@ -571,14 +571,14 @@
     }
     function parseRoute(pathname) {
       const clean = (pathname || '/').replace(/\/+$/, '') || '/';
-      if (clean === '/shop') return { view: 'new', slug: null };
+      if (clean === '/shop') return { view: 'new', slug: null };      if (clean === '/admin') return { view: 'admin', slug: null };
       const match = clean.match(/^\/product\/([^/]+)$/);
       if (match) return { view: 'pdp', slug: decodeURIComponent(match[1]) };
       return { view: 'home', slug: null };
     }
     function routePathForView(view, payload) {
       if (view === 'pdp' && payload) return '/product/' + productSlug(payload);
-      if (view === 'new' || view === 'core' || view === 'unwearable') return '/shop';
+      if (view === 'new' || view === 'core' || view === 'unwearable') return '/shop';      if (view === 'admin') return '/admin';
       return '/';
     }
     function routeClick(event, fn) {
@@ -599,7 +599,7 @@
       const [toastMsg, setToastMsg] = useState('');
 
       const [products, setProducts] = useState([]);
-      const [cms, setCms] = useState(DEFAULT_CMS);
+      const [cms, setCms] = useState(DEFAULT_CMS);      const publicSupportEmail = /@gmail\.com$/i.test(cms.support_email || '') ? '' : (cms.support_email || '');
       const [loadingStore, setLoadingStore] = useState(true);
 
       const [cart, setCart] = useState(() => {
@@ -1306,14 +1306,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
             </div>
 
             <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ivory/50">
-              <p>© {new Date().getFullYear()} UMBRELLA.CO. All rights reserved.</p>
-              <button
-                type="button"
-                onClick={() => navigateTo('admin')}
-                className="uppercase tracking-[0.18em] text-ivory/60 hover:text-ivory transition"
-              >
-                Owner Admin Dashboard
-              </button>
+              <p>{`© ${new Date().getFullYear()} UMBRELLA.CO. All rights reserved.`} · Secure payments via Razorpay</p>
             </div>
           </footer>
 
@@ -2757,7 +2750,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
           {tab === 'contact' && (
             <div className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-4">
               <h1 className="font-editorial text-3xl">Contact UMBRELLA.CO</h1>
-              <p className="text-sm text-obsidian/80">Email: <strong>{cms.support_email}</strong></p>
+              {!/@gmail\.com$/i.test(cms.support_email || '') && (<p className="text-sm text-obsidian/80 break-all">Email: <strong>{cms.support_email}</strong></p>)}
               <p className="text-sm text-obsidian/80">Phone / WhatsApp: <strong>{cms.support_phone}</strong></p>
               <p className="text-sm text-obsidian/80">Studio: <strong>{cms.studio_address}</strong></p>
             </div>
