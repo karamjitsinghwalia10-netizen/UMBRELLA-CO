@@ -941,7 +941,7 @@
         }
         if (activeView === 'pdp' && selectedProduct) {
           title = selectedProduct.name + ' — ₹' + selectedProduct.price + ' | UMBRELLA.CO';
-          description = selectedProduct.description || description;
+          const rawDescription = selectedProduct.description || description; description = rawDescription.length > 155 ? rawDescription.slice(0, 152).split(' ').slice(0, -1).join(' ') + '…' : rawDescription;
           path = '/product/' + productSlug(selectedProduct);
           if (selectedProduct.images && selectedProduct.images[0]) image = selectedProduct.images[0];
         }
@@ -1301,7 +1301,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                 <button type="button" onClick={() => navigateTo('legal', null, 'contact')} className="block hover:text-lavender transition">Contact Studio</button>
                 <button type="button" onClick={() => navigateTo('legal', null, 'privacy')} className="block hover:text-lavender transition">Privacy Policy</button>
                 <button type="button" onClick={() => navigateTo('legal', null, 'terms')} className="block hover:text-lavender transition">Terms & Conditions</button>
-                <p className="text-ivory/50 pt-2 normal-case tracking-normal">{cms.support_email}</p>
+                {publicSupportEmail && (<p className="text-ivory/50 pt-2 normal-case tracking-normal break-all">{publicSupportEmail}</p>)}
               </div>
             </div>
 
@@ -1745,7 +1745,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
       const activeVariant = variants.find((v) => v.size === selectedSize) || null;
       const primaryColour = variants[0]?.colour || 'Black';
       const primaryHex = variants[0]?.colour_hex || '#0D0D0D';
-      const viewLabels = ['Front View', 'Back View', 'Close-up Detail', 'Lookbook'];
+      const backFirst = /sneakerhead|daddy|el patron|two of|red flag/i.test(product.name || ''); const viewLabels = backFirst ? ['Back View', 'Front View', 'Close-up Detail', 'Lookbook'] : ['Front View', 'Back View', 'Close-up Detail', 'Lookbook'];
       const offerActive = isOfferActive(cms, product);
 
       const checkPincode = () => {
@@ -1837,7 +1837,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                       <button
                         key={s}
                         type="button"
-                        disabled={!inStock}
+                        disabled={!inStock} aria-label={inStock ? `Size ${s}` : `Size ${s}, sold out`} title={inStock ? undefined : 'Sold out'}
                         onClick={() => setSelectedSize(s)}
                         className={`py-3 rounded-xl text-xs font-semibold uppercase tracking-wider border transition ${
                           isSelected
@@ -1846,9 +1846,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                             ? 'bg-white text-obsidian border-obsidian/20 hover:border-obsidian'
                             : 'bg-stone/20 text-obsidian/30 border-obsidian/10 line-through cursor-not-allowed'
                         }`}
-                      >
-                        {s}
-                      </button>
+                      >{s}{!inStock && (<span className="block text-[9px] font-medium normal-case tracking-normal">Sold out</span>)}</button>
                     );
                   })}
                 </div>
@@ -1869,7 +1867,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                 {selectedSize ? `Add to Bag — ${formatINR(product.price)}` : 'Select a Size'}
               </button>
 
-              <div className="bg-white border border-obsidian/10 rounded-2xl p-4 space-y-2.5">
+              <div className="text-xs text-obsidian/70 space-y-1"><p>Dispatched in 24–48 hours · Delivery in 3–6 business days across India</p><p>Complimentary shipping above ₹2,999 · Size exchange within 7 days of delivery</p><p className="font-medium text-obsidian/80">Secure payments via Razorpay</p></div><div className="bg-white border border-obsidian/10 rounded-2xl p-4 space-y-2.5">
                 <p className="text-xs uppercase tracking-widest text-obsidian/60 font-medium">Check Delivery & Live Tracking</p>
                 <div className="flex gap-2">
                   <input
@@ -1958,7 +1956,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
               className="px-7 py-3.5 rounded-xl bg-obsidian text-ivory text-xs uppercase tracking-widest font-semibold"
             >
               Explore Collection
-            </button>
+            </button><p className="text-xs text-obsidian/65">Secure payments via Razorpay</p>
           </div>
         );
       }
@@ -2039,7 +2037,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                 className="w-full py-4 rounded-2xl bg-obsidian text-ivory text-xs uppercase tracking-[0.2em] font-semibold hover:bg-obsidian/90 transition"
               >
                 Proceed to Checkout
-              </button>
+              </button><p className="text-center text-xs text-obsidian/65">Secure payments via Razorpay</p>
             </div>
           </div>
         </div>
