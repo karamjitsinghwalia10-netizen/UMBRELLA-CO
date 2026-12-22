@@ -1458,7 +1458,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                     onClick={(e) => routeClick(e, () => onNavigate('core'))}
                     className="px-7 py-3.5 rounded-xl bg-ivory text-obsidian hover:bg-stone text-xs uppercase tracking-[0.2em] font-semibold transition"
                   >
-                    {cms.hero_cta}</a><a href="/product/sneakerhead-graphic-tee-1784888357906" onClick={(e)=>{e.preventDefault(); const p=products.find(x=>productSlug(x)==='sneakerhead-graphic-tee-1784888357906'); if(p)onSelectProduct(p); else onNavigate('shop');}} className="px-7 py-3.5 rounded-full border border-white/70 text-white text-xs tracking-[0.22em] uppercase hover:bg-white hover:text-black transition whitespace-nowrap">SNEAKERHEAD — ₹1,699</a><span className="basis-full flex items-center gap-2 text-white/85 text-[11px] tracking-[0.22em] uppercase mt-1"><CanopyArc className="w-6 h-6" />The Canopy Arc — our signature code</span>{false&&<a>
+                    {cms.hero_cta}</a><a href="/product/sneakerhead" onClick={(e)=>{e.preventDefault(); const p=products.find(x=>/sneakerhead/i.test(x.name||'')||productSlug(x)==='sneakerhead'); if(p)onSelectProduct(p); else onNavigate('shop');}} className="px-7 py-3.5 rounded-full border border-white/70 text-white text-xs tracking-[0.22em] uppercase hover:bg-white hover:text-black transition whitespace-nowrap">SNEAKERHEAD — ₹1,699</a><span className="basis-full flex items-center gap-2 text-white/85 text-[11px] tracking-[0.22em] uppercase mt-1"><CanopyArc className="w-6 h-6" />The Canopy Arc — our signature code</span>{false&&<a>
                   </a>
                 }<a
                     href="/shop"
