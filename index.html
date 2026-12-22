@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UMBRELLA.CO — Contemporary Unisex Fashion Label</title>
+  <title>UMBRELLA.CO — Contemporary Unisex Fashion Label</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230D0D0D'/%3E%3Cpath d='M10 38a22 22 0 0 1 44 0' fill='none' stroke='%23F6F5F0' stroke-width='5'/%3E%3Cpath d='M24 38v14M40 38v14' stroke='%23F6F5F0' stroke-width='5'/%3E%3C/svg%3E" /><style>header nav a,header nav button,header button{white-space:nowrap}header nav{flex-wrap:nowrap}@media(max-width:767px){.sticky-add-bag{position:sticky;bottom:12px;z-index:30;box-shadow:0 10px 30px rgba(13,13,13,.25)}}@keyframes canopy-pulse{0%,100%{opacity:.45}50%{opacity:.9}}.canopy-skeleton{animation:canopy-pulse 1.4s ease-in-out infinite;background:#E8E4DA}</style>
   <meta name="google-site-verification" content="DyLaZo43Ncz1ZEGmT0JK46_w9jOEpFk7uAthDpqvfaQ" />
   <meta name="description" content="UMBRELLA.CO — Contemporary clothing shaped by considered design, individual expression and everyday versatility." />
     <link rel="canonical" href="https://umbrellaco.vercel.app/" />
@@ -566,7 +566,7 @@
     function slugify(text) {
       return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     }
-    function productSlug(product) {
+    const CanopyArc=({className='w-7 h-7 shrink-0'})=>(<svg className={className} viewBox="0 0 48 44" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="square" aria-hidden="true"><path d="M6 26a18 18 0 0 1 36 0"/><path d="M17 26v12M31 26v12"/></svg>); const cleanContactValue=(v)=>{const s=String(v||'').trim(); return ['+91 90000 00000','+91 98765 43210','98765 43210','Pune & Mumbai Atelier, India'].includes(s)?'':s;}; const whatsappHref=(v)=>{let d=String(cleanContactValue(v)||'').replace(/\D/g,''); if(d.length===10)d='91'+d; return d.length>=11?'https://wa.me/'+d:'';}; const FreeShippingProgress=({subtotal=0,products=[],onAdd,onOpenProduct})=>{const remaining=Math.max(0,2999-Number(subtotal||0)); const filler=(products||[]).find(p=>/basic tee/i.test(p.name||'')&&/black/i.test((p.name||'')+' '+(p.color_name||'')))||(products||[]).find(p=>/basic tee/i.test(p.name||'')); const stock=filler&&filler.size_stock?Number(filler.size_stock.M):null; const canAdd=!!filler&&(stock===null||stock>0); return (<div className="border border-[#E5E0D5] rounded-2xl p-4 mb-4 bg-[#F6F5F0]"><p className="text-xs tracking-wider text-[#1A1A1A]">{remaining>0?<><strong>{formatINR(remaining)}</strong> away from complimentary shipping</>:'Complimentary shipping unlocked'}</p><div className="h-2 bg-[#E5E0D5] rounded-full mt-3 overflow-hidden"><div className="h-full bg-[#0D0D0D] rounded-full transition-all" style={{width:Math.min(100,(Number(subtotal||0)/2999)*100)+'%'}} /></div>{remaining>0&&filler&&(<button type="button" onClick={()=>canAdd?onAdd&&onAdd(filler,'M'):onOpenProduct&&onOpenProduct(filler)} className="mt-3 w-full py-2.5 rounded-full bg-[#0D0D0D] text-white text-[11px] tracking-[0.18em] uppercase hover:bg-[#2A2A2A]">Add Basic Tee ₹999</button>)}</div>);}; function productSlug(product) {
       return slugify(product && product.name) || (product && product.slug) || '';
     }
     function parseRoute(pathname) {
@@ -646,7 +646,7 @@
           ]);
 
           if (cfgRes?.data?.value) {
-            setCms((prev) => ({ ...prev, ...cfgRes.data.value }));
+            setCms((prev) => { const v=cfgRes.data.value||{}; return { ...prev, ...v, support_phone: cleanContactValue(v.whatsapp_number||v.support_phone), whatsapp_number: cleanContactValue(v.whatsapp_number||v.support_phone), studio_address: cleanContactValue(v.studio_address) }; });
           }
 
           if (prodRes?.data && prodRes.data.length > 0) {
@@ -1193,7 +1193,7 @@ className="block w-full text-left py-1.5">About</a>
             )}
 
             {activeView === 'cart' && (
-              <FullCartPage
+              <FullCartPage products={products} onAddFiller={(p,size)=>{const v=(p.variants||[]).find(x=>x.size===size); if(v&&Number(v.stock_quantity)>0)addToCart(p,v,1);}} onOpenProduct={(p)=>navigateTo('pdp',p)}
                 cart={cart}
                 onUpdateQty={updateCartQty}
                 subtotal={cartSubtotal}
@@ -1458,9 +1458,9 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                     onClick={(e) => routeClick(e, () => onNavigate('core'))}
                     className="px-7 py-3.5 rounded-xl bg-ivory text-obsidian hover:bg-stone text-xs uppercase tracking-[0.2em] font-semibold transition"
                   >
-                    {cms.hero_cta}
+                    {cms.hero_cta}</a><a href="/product/sneakerhead-graphic-tee-1784888357906" onClick={(e)=>{e.preventDefault(); const p=products.find(x=>productSlug(x)==='sneakerhead-graphic-tee-1784888357906'); if(p)onSelectProduct(p); else onNavigate('shop');}} className="px-7 py-3.5 rounded-full border border-white/70 text-white text-xs tracking-[0.22em] uppercase hover:bg-white hover:text-black transition whitespace-nowrap">SNEAKERHEAD — ₹1,699</a><span className="basis-full flex items-center gap-2 text-white/85 text-[11px] tracking-[0.22em] uppercase mt-1"><CanopyArc className="w-6 h-6" />The Canopy Arc — our signature code</span>{false&&<a>
                   </a>
-                  <a
+                }<a
                     href="/shop"
                     onClick={(e) => routeClick(e, () => onNavigate('unwearable'))}
                     className="px-7 py-3.5 rounded-xl border border-ivory/40 text-ivory hover:bg-white/10 text-xs uppercase tracking-[0.2em] transition"
@@ -1931,7 +1931,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
     // =========================================================================
     // FULL CART PAGE
     // =========================================================================
-    function FullCartPage({
+    function FullCartPage({ products=[], onAddFiller, onOpenProduct,
       cart,
       onUpdateQty,
       subtotal,
@@ -1988,7 +1988,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
             </div>
 
             <div className="lg:col-span-5 bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-6 h-fit">
-              <h2 className="font-editorial text-2xl">Order Summary</h2>
+              <h2 className="font-editorial text-2xl">Order Summary</h2><FreeShippingProgress subtotal={subtotal} products={products} onAdd={onAddFiller} onOpenProduct={onOpenProduct} />{discount>0&&(<p className="text-sm text-emerald-700 mb-4">You save {formatINR(discount)}</p>)}
 
               <div className="flex gap-2">
                 <input
