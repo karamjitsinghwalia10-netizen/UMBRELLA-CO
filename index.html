@@ -171,7 +171,7 @@
       philosophy_2_body: 'We design quiet foundations and expressive limited editions for individuals who dress with intention rather than noise.',
       razorpay_key_id: DEFAULT_RAZORPAY_KEY,
       support_email: 'care@umbrellaco.in',
-      support_phone: '+91 98200 00000',
+      support_phone: '', whatsapp_number: '', support_response_time: 'Replies within 24 hours',
       studio_address: 'Pune & Mumbai, Maharashtra, India',
       return_policy_text: 'Size exchanges are available within 7 days of delivery for unworn pieces with tags intact. For a size exchange, you pay the return shipping and UMBRELLA.CO pays to reship the exchanged size. Custom or limited drop pieces are eligible for size exchange subject to stock availability. If you receive a damaged, defective, or wrong item, contact us within 48 hours of delivery with photos and UMBRELLA.CO will arrange a replacement or refund at no shipping cost to you.',
       shipping_policy_text: 'Orders are processed within 24–48 hours through our fulfilment studio and dispatched via tracked courier partners across India (3–6 business days). Shipping ₹149 on orders below ₹2,999 · Complimentary shipping on orders of ₹2,999 and above.',
@@ -566,7 +566,7 @@
     function slugify(text) {
       return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     }
-    const CanopyArc=({className='w-7 h-7 shrink-0'})=>(<svg className={className} viewBox="0 0 48 44" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="square" aria-hidden="true"><path d="M6 26a18 18 0 0 1 36 0"/><path d="M17 26v12M31 26v12"/></svg>); const cleanContactValue=(v)=>{const s=String(v||'').trim(); return ['+91 90000 00000','+91 98765 43210','98765 43210','Pune & Mumbai Atelier, India'].includes(s)?'':s;}; const whatsappHref=(v)=>{let d=String(cleanContactValue(v)||'').replace(/\D/g,''); if(d.length===10)d='91'+d; return d.length>=11?'https://wa.me/'+d:'';}; const FreeShippingProgress=({subtotal=0,products=[],onAdd,onOpenProduct})=>{const remaining=Math.max(0,2999-Number(subtotal||0)); const filler=(products||[]).find(p=>/basic tee/i.test(p.name||'')&&/black/i.test((p.name||'')+' '+(p.color_name||'')))||(products||[]).find(p=>/basic tee/i.test(p.name||'')); const stock=filler&&filler.size_stock?Number(filler.size_stock.M):null; const canAdd=!!filler&&(stock===null||stock>0); return (<div className="border border-[#E5E0D5] rounded-2xl p-4 mb-4 bg-[#F6F5F0]"><p className="text-xs tracking-wider text-[#1A1A1A]">{remaining>0?<><strong>{formatINR(remaining)}</strong> away from complimentary shipping</>:'Complimentary shipping unlocked'}</p><div className="h-2 bg-[#E5E0D5] rounded-full mt-3 overflow-hidden"><div className="h-full bg-[#0D0D0D] rounded-full transition-all" style={{width:Math.min(100,(Number(subtotal||0)/2999)*100)+'%'}} /></div>{remaining>0&&filler&&(<button type="button" onClick={()=>canAdd?onAdd&&onAdd(filler,'M'):onOpenProduct&&onOpenProduct(filler)} className="mt-3 w-full py-2.5 rounded-full bg-[#0D0D0D] text-white text-[11px] tracking-[0.18em] uppercase hover:bg-[#2A2A2A]">Add Basic Tee ₹999</button>)}</div>);}; function productSlug(product) {
+    const CanopyArc=({className='w-7 h-7 shrink-0'})=>(<svg className={className} viewBox="0 0 48 44" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="square" aria-hidden="true"><path d="M6 26a18 18 0 0 1 36 0"/><path d="M17 26v12M31 26v12"/></svg>); const cleanContactValue=(v)=>{const s=String(v||'').trim(); return ['+91 90000 00000','+91 98200 00000','+91 98765 43210','98765 43210','Pune & Mumbai Atelier, India','Pune & Mumbai, Maharashtra, India'].includes(s)?'':s;}; const whatsappHref=(v)=>{let d=String(cleanContactValue(v)||'').replace(/\D/g,''); if(d.length===10)d='91'+d; return d.length>=11?'https://wa.me/'+d:'';}; const FreeShippingProgress=({subtotal=0,products=[],onAdd,onOpenProduct})=>{const remaining=Math.max(0,2999-Number(subtotal||0)); const filler=(products||[]).find(p=>/basic tee/i.test(p.name||'')&&/black/i.test((p.name||'')+' '+(p.color_name||'')))||(products||[]).find(p=>/basic tee/i.test(p.name||'')); const stock=filler&&filler.size_stock?Number(filler.size_stock.M):null; const canAdd=!!filler&&(stock===null||stock>0); return (<div className="border border-[#E5E0D5] rounded-2xl p-4 mb-4 bg-[#F6F5F0]"><p className="text-xs tracking-wider text-[#1A1A1A]">{remaining>0?<><strong>{formatINR(remaining)}</strong> away from complimentary shipping</>:'Complimentary shipping unlocked'}</p><div className="h-2 bg-[#E5E0D5] rounded-full mt-3 overflow-hidden"><div className="h-full bg-[#0D0D0D] rounded-full transition-all" style={{width:Math.min(100,(Number(subtotal||0)/2999)*100)+'%'}} /></div>{remaining>0&&filler&&(<button type="button" onClick={()=>canAdd?onAdd&&onAdd(filler,'M'):onOpenProduct&&onOpenProduct(filler)} className="mt-3 w-full py-2.5 rounded-full bg-[#0D0D0D] text-white text-[11px] tracking-[0.18em] uppercase hover:bg-[#2A2A2A]">Add Basic Tee ₹999</button>)}</div>);}; function productSlug(product) {
       return slugify(product && product.name) || (product && product.slug) || '';
     }
     function parseRoute(pathname) {
@@ -1271,7 +1271,7 @@ className="block w-full text-left py-1.5">About</a>
               <div className="space-y-4">
                 <p className="font-editorial text-2xl tracking-[0.14em] uppercase">UMBRELLA.CO</p>
                 <p className="text-xs text-ivory/70 leading-relaxed max-w-xs">
-                  Independent contemporary fashion label exploring considered silhouettes, heavyweight combed cotton, and individual perspective.
+                  {publicSupportEmail&&(<span className="block mb-2"><a className="underline" href={'mailto:'+publicSupportEmail}>{publicSupportEmail}</a>{cms.support_response_time?(' · '+cms.support_response_time):''}</span>)}{whatsappHref(cms.whatsapp_number||cms.support_phone)&&(<span className="block mb-2"><a className="underline" href={whatsappHref(cms.whatsapp_number||cms.support_phone)} target="_blank" rel="noreferrer">WhatsApp {cleanContactValue(cms.whatsapp_number||cms.support_phone)}</a></span>)}{cleanContactValue(cms.studio_address)&&(<span className="block mb-2">{cleanContactValue(cms.studio_address)}</span>)}Independent contemporary fashion label exploring considered silhouettes, heavyweight combed cotton, and individual perspective.
                 </p>
               </div>
 
@@ -1713,7 +1713,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
 
           {filtered.length === 0 ? (
             <div className="py-20 text-center text-sm text-obsidian/60">
-              {loading ? 'Loading pieces…' : 'No pieces match the selected filter.'} Try clearing the size filter.
+              {loading ? (<span className="grid grid-cols-2 lg:grid-cols-3 gap-6 w-full" aria-label="Loading products">{[0,1,2,3,4,5].map(i=>(<span key={i} className="block"><span className="canopy-skeleton block aspect-[3/4] rounded-3xl" /><span className="canopy-skeleton block h-4 rounded mt-4 w-2/3" /><span className="canopy-skeleton block h-4 rounded mt-2 w-1/3" /></span>))}</span>) : 'No pieces match the selected filter. Try clearing the size filter.'}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -1862,7 +1862,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
               <button
                 type="button"
                 onClick={() => onAddToCart(product, activeVariant, 1)}
-                className="w-full py-4 rounded-2xl bg-obsidian text-ivory hover:bg-obsidian/90 text-xs uppercase tracking-[0.22em] font-semibold transition shadow-sm"
+                className="sticky-add-bag w-full py-4 rounded-2xl bg-obsidian text-ivory hover:bg-obsidian/90 text-xs uppercase tracking-[0.22em] font-semibold transition shadow-sm"
               >
                 {selectedSize ? `Add to Bag — ${formatINR(product.price)}` : 'Select a Size'}
               </button>
@@ -2727,7 +2727,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
 
           {tab === 'returns' && (
             <div className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-4">
-              <h1 className="font-editorial text-3xl">Returns & Exchanges</h1>
+              <h1 className="font-editorial text-3xl">Returns & Exchanges</h1>{(publicSupportEmail||whatsappHref(cms.whatsapp_number||cms.support_phone))&&(<p className="text-sm text-obsidian/80 mt-3">For exchange help: {publicSupportEmail&&(<a className="underline" href={'mailto:'+publicSupportEmail}>{publicSupportEmail}</a>)}{cms.support_response_time?(' · '+cms.support_response_time):''}{whatsappHref(cms.whatsapp_number||cms.support_phone)&&(<span> · <a className="underline" href={whatsappHref(cms.whatsapp_number||cms.support_phone)} target="_blank" rel="noreferrer">WhatsApp {cleanContactValue(cms.whatsapp_number||cms.support_phone)}</a></span>)}</p>)}
               <p className="text-sm text-obsidian/80 leading-relaxed">{(cms.return_policy_text || '').replace('7-day size exchange or return on unworn garments with original tags intact. Custom or limited drop pieces are eligible for size exchange subject to stock availability.', 'Size exchanges are available within 7 days of delivery for unworn pieces with tags intact. For a size exchange, you pay the return shipping and UMBRELLA.CO pays to reship the exchanged size. Custom or limited drop pieces are eligible for size exchange subject to stock availability. If you receive a damaged, defective, or wrong item, contact us within 48 hours of delivery with photos and UMBRELLA.CO will arrange a replacement or refund at no shipping cost to you.')}</p>
             </div>
           )}
@@ -2736,8 +2736,8 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
             <div className="bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-4">
               <h1 className="font-editorial text-3xl">Contact UMBRELLA.CO</h1>
               {!/@gmail\.com$/i.test(cms.support_email || '') && (<p className="text-sm text-obsidian/80 break-all">Email: <strong>{cms.support_email}</strong></p>)}
-              <p className="text-sm text-obsidian/80">Phone / WhatsApp: <strong>{cms.support_phone}</strong></p>
-              <p className="text-sm text-obsidian/80">Studio: <strong>{cms.studio_address}</strong></p>
+              {whatsappHref(cms.whatsapp_number||cms.support_phone)&&(<p className="text-sm text-obsidian/80">WhatsApp: <a className="underline font-semibold" href={whatsappHref(cms.whatsapp_number||cms.support_phone)} target="_blank" rel="noreferrer">{cleanContactValue(cms.whatsapp_number||cms.support_phone)}</a></p>)}{cms.support_response_time&&(<p className="text-sm text-obsidian/80">{cms.support_response_time}</p>)}
+              {cleanContactValue(cms.studio_address)&&(<p className="text-sm text-obsidian/80">Studio: <strong>{cleanContactValue(cms.studio_address)}</strong></p>)}
             </div>
           )}
 
@@ -3681,11 +3681,11 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
                 <input type="text" value={form.razorpay_key_id || ''} onChange={(e) => setForm({ ...form, razorpay_key_id: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-xs font-mono" />
               </div>
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Support Email</label>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Support Response Time</label><input value={form.support_response_time || ''} onChange={(e) => setForm({ ...form, support_response_time: e.target.value })} placeholder="Replies within 24 hours" className="w-full border border-obsidian/15 rounded-xl px-3 py-2.5 text-sm mb-4" /><label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Support Email</label>
                 <input type="email" value={form.support_email || ''} onChange={(e) => setForm({ ...form, support_email: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
               </div>
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Support Phone / WhatsApp</label>
+                <label className="block text-[11px] uppercase tracking-wider text-obsidian/60 mb-1">Contact WhatsApp Number / WhatsApp</label>
                 <input type="text" value={form.support_phone || ''} onChange={(e) => setForm({ ...form, support_phone: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-obsidian/15 text-sm" />
               </div>
               <div>
