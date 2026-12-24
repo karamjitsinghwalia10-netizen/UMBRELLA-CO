@@ -1745,7 +1745,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
       const activeVariant = variants.find((v) => v.size === selectedSize) || null;
       const primaryColour = variants[0]?.colour || 'Black';
       const primaryHex = variants[0]?.colour_hex || '#0D0D0D';
-      const backFirst = /sneakerhead|daddy|el patron|two of|red flag/i.test(product.name || ''); const viewLabels = backFirst ? ['Back View', 'Front View', 'Close-up Detail', 'Lookbook'] : ['Front View', 'Back View', 'Close-up Detail', 'Lookbook'];
+      const backFirst = /sneakerhead|daddy|el patr|two of|red flag|marry|inherited|alcohol/i.test(product.name || ''); const viewLabels = backFirst ? ['Back View', 'Front View', 'Close-up Detail', 'Lookbook'] : ['Front View', 'Back View', 'Close-up Detail', 'Lookbook'];
       const offerActive = isOfferActive(cms, product);
 
       const checkPincode = () => {
