@@ -586,7 +586,7 @@
       if (event) event.preventDefault();
       fn();
     }
-    function App() {
+    function FirstBuyToggle({on,code,eligible,loggedIn,onToggle}){return (<div className="border border-obsidian/20 bg-[#f3ead9] p-4 flex items-center justify-between gap-4"><div><p className="text-[11px] tracking-[0.25em] uppercase font-bold">20% off your first buy</p><p className="text-[11px] text-obsidian/60 mt-1">{loggedIn?(eligible?(code?('Your unique code: '+code):'Generating your unique code...'):'First-buy offer already used or not available'):'Log in to unlock your unique 20% code'}</p></div><button type="button" role="switch" aria-checked={on} aria-label="20 percent off first buy" onClick={onToggle} className={"relative w-14 h-8 rounded-full shrink-0 transition-colors "+(on?'bg-obsidian':'bg-obsidian/25')}><span className={"absolute top-1 w-6 h-6 rounded-full bg-ivory transition-all "+(on?'left-7':'left-1')}></span></button></div>);} function App() {
       const initialRoute = parseRoute(window.location.pathname);
       const [activeView, setActiveView] = useState(initialRoute.view);
       const [pendingSlug, setPendingSlug] = useState(initialRoute.slug);
@@ -623,7 +623,7 @@
       const [trackingLookupError, setTrackingLookupError] = useState('');
       const [isLookingUpOrder, setIsLookingUpOrder] = useState(false);
 
-      const [lastPlacedOrder, setLastPlacedOrder] = useState(null);
+      const [lastPlacedOrder, setLastPlacedOrder] = useState(null); const [firstBuyOn,setFirstBuyOn]=useState(false); const firstBuyCode=(sessionUser&&sessionUser.user_metadata&&sessionUser.user_metadata.first_buy_code)||''; const firstBuyEligible=!!sessionUser&&!isAdmin&&!loadingCustomerOrders&&customerOrders.length===0&&!(sessionUser.user_metadata&&sessionUser.user_metadata.first_buy_used); useEffect(()=>{if(!sessionUser||isAdmin||loadingCustomerOrders||customerOrders.length>0)return;const md=sessionUser.user_metadata||{};if(md.first_buy_code||md.first_buy_used)return;const code='UMB20-'+Math.random().toString(36).slice(2,8).toUpperCase();supabaseClient.auth.updateUser({data:{first_buy_code:code}}).then(function(res){if(!res.error&&res.data&&res.data.user){setSessionUser(res.data.user);try{var p=supabaseClient.functions.invoke('send-first-buy-email',{body:{email:sessionUser.email,code:code}});if(p&&p.catch)p.catch(function(){});}catch(e){}showToast('Your 20% first-buy code: '+code);}});},[sessionUser,isAdmin,loadingCustomerOrders,customerOrders]); useEffect(()=>{if(!sessionUser&&firstBuyOn){setFirstBuyOn(false);if(appliedCoupon&&String(appliedCoupon.code).indexOf('UMB20-')===0)setAppliedCoupon(null);}},[sessionUser,firstBuyOn,appliedCoupon]); const toggleFirstBuy=()=>{if(firstBuyOn){setFirstBuyOn(false);if(appliedCoupon&&appliedCoupon.code===firstBuyCode)setAppliedCoupon(null);return;}if(!sessionUser){showToast('Log in to get 20% off your first buy');navigateTo('account');return;}if(loadingCustomerOrders){showToast('Checking first-buy eligibility...');return;}if(!firstBuyEligible){showToast('20% off is only for your first order');return;}if(!firstBuyCode){showToast('Generating your unique code...');return;}setFirstBuyOn(true);setAppliedCoupon({code:firstBuyCode,type:'PERCENTAGE',value:20});showToast('20% off applied: '+firstBuyCode);};
 
       const showToast = useCallback((msg) => {
         setToastMsg(msg);
@@ -871,7 +871,7 @@ const r=p=>p.name.includes('Basic')?0:p.collection_slug==='unwearable-series'?2:
 
       const handleApplyCoupon = async () => {
         const code = couponCode.trim().toUpperCase();
-        if (!code) return;
+        if (!code) return; if(code===firstBuyCode){if(firstBuyEligible){setFirstBuyOn(true);setAppliedCoupon({code:firstBuyCode,type:'PERCENTAGE',value:20});showToast('20% off applied: '+code);}else{showToast('20% off is only for your first order');}return;}
         try {
           const { data } = await supabaseClient
             .from('discounts')
@@ -1027,7 +1027,7 @@ const r=p=>p.name.includes('Basic')?0:p.collection_slug==='unwearable-series'?2:
             <span>{(cms.announcement_bar || '').replace('ABOVE ₹2,999', 'OF ₹2,999 AND ABOVE')}</span>
             <button
               type="button"
-              onClick={() => navigateTo('track')}
+              onClick={toggleFirstBuy}>{firstBuyOn?'20% First-Buy Applied':'20% Off First Buy · Log In'}</button><button type="button" onClick={() => navigateTo('track')}
               className="underline underline-offset-4 text-lavender hover:text-ivory transition hidden sm:inline"
             >
               Track Order
@@ -1205,12 +1205,12 @@ className="block w-full text-left py-1.5">About</a>
                 appliedCoupon={appliedCoupon}
                 onApplyCoupon={handleApplyCoupon}
                 onCheckout={() => navigateTo('checkout')}
-                onContinueShopping={() => navigateTo('core')}
+                onContinueShopping={() => navigateTo('core')} firstBuy={{on:firstBuyOn,code:firstBuyCode,eligible:firstBuyEligible,loggedIn:!!sessionUser,onToggle:toggleFirstBuy}}
               />
             )}
 
             {activeView === 'checkout' && (
-              <CheckoutPage
+              <CheckoutPage firstBuy={{on:firstBuyOn,code:firstBuyCode,eligible:firstBuyEligible,loggedIn:!!sessionUser,onToggle:toggleFirstBuy}}
                 cart={cart}
                 subtotal={cartSubtotal}
                 discount={discountAmount}
@@ -1223,7 +1223,7 @@ className="block w-full text-left py-1.5">About</a>
                 onOrderSuccess={(placedOrder) => {
                   setCart([]);
                   setAppliedCoupon(null);
-                  setLastPlacedOrder(placedOrder);
+                  if(appliedCoupon&&appliedCoupon.code===firstBuyCode){setFirstBuyOn(false);supabaseClient.auth.updateUser({data:{first_buy_used:true}}).then(function(res){if(res.data&&res.data.user)setSessionUser(res.data.user);});} setLastPlacedOrder(placedOrder);
                   setTrackOrderNumber(placedOrder.order_number);
                   setTrackContact(placedOrder.customer_email || placedOrder.customer_phone);
                   setTrackedGuestOrder(placedOrder);
@@ -1988,7 +1988,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
             </div>
 
             <div className="lg:col-span-5 bg-white border border-obsidian/10 rounded-3xl p-6 sm:p-8 space-y-6 h-fit">
-              <h2 className="font-editorial text-2xl">Order Summary</h2><FreeShippingProgress subtotal={subtotal} products={products} onAdd={onAddFiller} onOpenProduct={onOpenProduct} />{discount>0&&(<p className="text-sm text-emerald-700 mb-4">You save {formatINR(discount)}</p>)}
+              <h2 className="font-editorial text-2xl">Order Summary</h2>{firstBuy&&<FirstBuyToggle {...firstBuy}/>}<FreeShippingProgress subtotal={subtotal} products={products} onAdd={onAddFiller} onOpenProduct={onOpenProduct} />{discount>0&&(<p className="text-sm text-emerald-700 mb-4">You save {formatINR(discount)}</p>)}
 
               <div className="flex gap-2">
                 <input
@@ -2047,7 +2047,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
     // =========================================================================
     // CHECKOUT PAGE
     // =========================================================================
-    function CheckoutPage({
+    function CheckoutPage({firstBuy,
       cart,
       subtotal,
       discount,
@@ -2273,7 +2273,7 @@ className="block hover:text-lavender transition">Brand Philosophy</a>
               </div>
 
               <div className="space-y-4 pt-4 border-t border-obsidian/10">
-                <h2 className="font-editorial text-2xl">3. Payment Method</h2>
+                <h2 className="font-editorial text-2xl">3. Payment Method</h2>{firstBuy&&<FirstBuyToggle {...firstBuy}/>}
                 <div className="grid grid-cols-1 gap-3">
                   <button
                     type="button"
