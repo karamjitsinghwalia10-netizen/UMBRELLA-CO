@@ -659,7 +659,7 @@
                 : ['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=1000&q=85'],
               variants: allVars.filter((v) => v.product_id === p.id)
             }));
-            setProducts(mapped);
+const r=p=>p.name.includes('Basic')?0:p.collection_slug==='unwearable-series'?2:1;mapped.sort((a,b)=>r(a)-r(b));            setProducts(mapped);
           } else {
             setProducts(SEED_PRODUCTS);
           }
