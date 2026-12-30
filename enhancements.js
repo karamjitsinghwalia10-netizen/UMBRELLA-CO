@@ -110,3 +110,38 @@
   new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
 })();
+
+(function () {
+  'use strict';
+  var pairs = [['New Arrivals','New Collection'],['Core Collection','Plain'],['The Core Collection','Plain'],['Unwearable Series','Unwearable'],['View All Core Pieces','View All Plain Pieces'],['Enter Unwearable Series','Enter Unwearable']];
+  function sectionByHeading(text) { var h = document.querySelectorAll('main h2'); for (var i = 0; i < h.length; i++) if (h[i].textContent.trim() === text) return h[i].closest('section'); return null; }
+  function apply() {
+    if (location.pathname.indexOf('/admin') === 0) return;
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) { pairs.forEach(function (pair) { if (node.nodeValue.indexOf(pair[0]) !== -1) node.nodeValue = node.nodeValue.split(pair[0]).join(pair[1]); }); });
+    if (location.pathname !== '/') return;
+    var hero = document.querySelector('main video') || document.querySelector('main img');
+    if (hero && !hero.dataset.umbrellaSlideUp) { hero.dataset.umbrellaSlideUp = '1'; hero.classList.add('umbrella-hero-slide-up'); }
+    var plain = sectionByHeading('The pieces you come back to.');
+    var unwearable = sectionByHeading('For the ones who see it differently.');
+    if (!plain || !unwearable) return;
+    if (!document.getElementById('new-collection')) {
+      var cards = Array.prototype.slice.call(unwearable.querySelectorAll('a[href^="/product/"]')).slice(0, 3);
+      if (!cards.length) return;
+      var section = document.createElement('section');
+      section.id = 'new-collection'; section.setAttribute('aria-label', 'New Collection');
+      section.style.cssText = 'padding:72px 24px 24px;max-width:1280px;margin:0 auto';
+      section.innerHTML = '<p style="font:600 11px Inter,system-ui,sans-serif;letter-spacing:.28em;color:#8a877d;margin:0 0 12px">NEW COLLECTION</p><h2 style="font:400 clamp(34px,5vw,56px)/1.05 Georgia,serif;margin:0 0 36px;color:#1c1b18">Just landed.</h2>';
+      var grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px';
+      cards.forEach(function (card) { grid.appendChild(card.cloneNode(true)); });
+      section.appendChild(grid); plain.parentNode.insertBefore(section, plain);
+    }
+    if (plain.nextElementSibling !== unwearable) plain.parentNode.insertBefore(unwearable, plain.nextSibling);
+  }
+  var scheduled = false;
+  function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(function () { scheduled = false; apply(); }); }
+  new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true});
+  apply();
+})();
