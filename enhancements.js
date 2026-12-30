@@ -1,0 +1,112 @@
+/* UMBRELLA.CO enhancements: opening slide-up, collection order, gallery transition, front/back toggle. No 360 view. */
+(function () {
+  'use strict';
+  if (window.__umbrellaEnhancements) return;
+  window.__umbrellaEnhancements = true;
+  var style = document.createElement('style');
+  style.textContent = [
+    '@keyframes umbrellaSlideUp{from{opacity:.25;transform:translateY(9%) scale(1.06)}to{opacity:1;transform:translateY(0) scale(1)}}',
+    '.umbrella-hero-slide-up{animation:umbrellaSlideUp 1.15s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}',
+    '.umbrella-front-back{position:absolute;top:14px;right:14px;z-index:30;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(250,249,246,.92);box-shadow:0 4px 18px rgba(0,0,0,.14);backdrop-filter:blur(8px)}',
+    '.umbrella-front-back button{border:0;border-radius:999px;padding:7px 14px;background:transparent;color:#55534c;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;cursor:pointer;transition:background .3s,color .3s}',
+    '.umbrella-front-back button[aria-pressed="true"]{background:#1c1b18;color:#faf9f6}',
+    '.umbrella-front-back button:disabled{opacity:.35;cursor:not-allowed}',
+    '@media (prefers-reduced-motion:reduce){.umbrella-hero-slide-up{animation:none}}'
+  ].join('\n');
+  document.head.appendChild(style);
+  var renames = {'NEW ARRIVALS':'NEW COLLECTION','New Arrivals':'New Collection','CORE COLLECTION':'PLAIN','THE CORE COLLECTION':'PLAIN','UNWEARABLE SERIES':'UNWEARABLE','VIEW ALL CORE PIECES':'VIEW ALL PLAIN PIECES'};
+  function renameLabels() {
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    var nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+      var text = node.nodeValue.trim();
+      if (renames[text]) node.nodeValue = node.nodeValue.replace(text, renames[text]);
+      else if (text.indexOf('THE CORE COLLECTION') === 0) node.nodeValue = node.nodeValue.replace('THE CORE COLLECTION', 'PLAIN');
+    });
+  }
+  function remove360() {
+    document.querySelectorAll('button,a,span,div').forEach(function (el) {
+      var text = (el.textContent || '').trim();
+      if (text.length <= 24 && /\b360\s*°?\b/.test(text) && el.children.length === 0) el.remove();
+    });
+  }
+  function heroSlideUp() {
+    if (location.pathname !== '/') return;
+    var video = document.querySelector('main video');
+    if (!video || video.dataset.umbrellaSlideUp) return;
+    video.dataset.umbrellaSlideUp = '1';
+    video.muted = true; video.loop = true; video.playsInline = true;
+    video.setAttribute('autoplay', ''); video.setAttribute('playsinline', '');
+    video.classList.add('umbrella-hero-slide-up');
+    var play = video.play(); if (play && play.catch) play.catch(function () {});
+  }
+  function sectionByHeading(text) {
+    var headings = document.querySelectorAll('main h2');
+    for (var i = 0; i < headings.length; i++) if (headings[i].textContent.trim() === text) return headings[i].closest('section');
+    return null;
+  }
+  function homeOrder() {
+    if (location.pathname !== '/') return;
+    var plain = sectionByHeading('Everyday essentials, elevated.');
+    var unwearable = sectionByHeading('Art you can wear.');
+    if (!plain || !unwearable) return;
+    if (!document.getElementById('new-collection')) {
+      var cards = Array.prototype.slice.call(unwearable.querySelectorAll('a[href^="/product/"]')).slice(0, 3);
+      if (!cards.length) return;
+      var section = document.createElement('section');
+      section.id = 'new-collection'; section.setAttribute('aria-label', 'New Collection');
+      section.style.cssText = 'padding:72px 24px 24px;max-width:1280px;margin:0 auto';
+      section.innerHTML = '<p style="font:600 11px Inter,system-ui,sans-serif;letter-spacing:.28em;color:#8a877d;margin:0 0 12px">NEW COLLECTION</p><h2 style="font:400 clamp(34px,5vw,56px)/1.05 Georgia,serif;margin:0 0 36px;color:#1c1b18">Just landed.</h2>';
+      var grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px';
+      cards.forEach(function (card) { grid.appendChild(card.cloneNode(true)); });
+      section.appendChild(grid);
+      plain.parentNode.insertBefore(section, plain);
+    }
+    if (plain.nextElementSibling !== unwearable) plain.parentNode.insertBefore(unwearable, plain.nextSibling);
+  }
+  function gallery() {
+    if (location.pathname.indexOf('/product/') !== 0) return;
+    var label = Array.prototype.slice.call(document.querySelectorAll('main *')).filter(function (el) {
+      return el.children.length === 0 && /^(FRONT|BACK) VIEW$/.test(el.textContent.trim());
+    })[0];
+    if (!label) return;
+    var frame = label.parentElement;
+    var img = frame && frame.querySelector('img');
+    if (!frame || !img) return;
+    function thumbs() {
+      return Array.prototype.slice.call(document.querySelectorAll('main button')).filter(function (b) { return b.querySelector('img') && !frame.contains(b); });
+    }
+    function syncToggle() {
+      var toggle = frame.querySelector('.umbrella-front-back'); if (!toggle) return;
+      var isBack = label.textContent.trim() === 'BACK VIEW';
+      toggle.children[0].setAttribute('aria-pressed', String(!isBack));
+      toggle.children[1].setAttribute('aria-pressed', String(isBack));
+      toggle.children[1].disabled = thumbs().length < 2;
+    }
+    if (!img.dataset.umbrellaTransition) {
+      img.dataset.umbrellaTransition = '1';
+      new MutationObserver(function () {
+        if (img.animate) img.animate([{opacity:.2,transform:'translateX(26px) scale(1.015)'},{opacity:1,transform:'translateX(0) scale(1)'}], {duration:480,easing:'cubic-bezier(.22,1,.36,1)'});
+        syncToggle();
+      }).observe(img, {attributes:true,attributeFilter:['src']});
+    }
+    if (!frame.querySelector('.umbrella-front-back')) {
+      var toggle = document.createElement('div');
+      toggle.className = 'umbrella-front-back'; toggle.setAttribute('role','group'); toggle.setAttribute('aria-label','Front or back view');
+      ['FRONT','BACK'].forEach(function (name, index) {
+        var button = document.createElement('button');
+        button.type = 'button'; button.textContent = name; button.setAttribute('aria-pressed', String(index === 0));
+        button.addEventListener('click', function () { var list = thumbs(); if (list[index]) list[index].click(); });
+        toggle.appendChild(button);
+      });
+      frame.appendChild(toggle);
+    }
+    syncToggle();
+  }
+  var scheduled = false;
+  function apply() { if (location.pathname.indexOf('/admin') === 0) return; renameLabels(); remove360(); heroSlideUp(); homeOrder(); gallery(); }
+  function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(function () { scheduled = false; apply(); }); }
+  new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true});
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+})();
