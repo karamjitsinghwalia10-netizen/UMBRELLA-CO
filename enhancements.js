@@ -145,3 +145,31 @@
   new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true});
   apply();
 })();
+
+(function () {
+  'use strict';
+  function sectionByHeading(text) { var h = document.querySelectorAll('main h2'); for (var i = 0; i < h.length; i++) if (h[i].textContent.trim() === text) return h[i].closest('section'); return null; }
+  function apply() {
+    if (location.pathname !== '/') return;
+    var plain = sectionByHeading('The pieces you come back to.');
+    var unwearable = sectionByHeading('For the ones who see it differently.');
+    if (!plain || !unwearable) return;
+    if (!document.getElementById('new-collection')) {
+      var section = document.createElement('section');
+      section.id = 'new-collection'; section.setAttribute('aria-label', 'New Collection');
+      section.style.cssText = 'padding:72px 24px 8px;max-width:1280px;margin:0 auto';
+      section.innerHTML = '<p style="font:600 11px Inter,system-ui,sans-serif;letter-spacing:.28em;color:#8a877d;margin:0 0 12px">NEW COLLECTION</p>' +
+        '<h2 style="font:400 clamp(34px,5vw,56px)/1.05 Georgia,serif;margin:0 0 28px;color:#1c1b18">Just landed.</h2>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">' +
+        '<a href="/product/jatayu-tee" style="display:block;padding:28px;border:1px solid #e5e1d8;border-radius:18px;color:#1c1b18;text-decoration:none;font:500 18px Inter,system-ui,sans-serif">Jatayu Tee<br><span style="color:#8a877d;font-size:14px">₹1,399 · Shop now →</span></a>' +
+        '<a href="/product/sneakerhead" style="display:block;padding:28px;border:1px solid #e5e1d8;border-radius:18px;color:#1c1b18;text-decoration:none;font:500 18px Inter,system-ui,sans-serif">Sneakerhead<br><span style="color:#8a877d;font-size:14px">₹1,699 · Shop now →</span></a>' +
+        '<a href="/product/winning-is-my-protocol-unisex-graphic-tee" style="display:block;padding:28px;border:1px solid #e5e1d8;border-radius:18px;color:#1c1b18;text-decoration:none;font:500 18px Inter,system-ui,sans-serif">Winning Is My Protocol<br><span style="color:#8a877d;font-size:14px">₹1,399 · Shop now →</span></a></div>';
+      plain.parentNode.insertBefore(section, plain);
+    }
+    if (plain.nextElementSibling !== unwearable) plain.parentNode.insertBefore(unwearable, plain.nextSibling);
+  }
+  var scheduled = false;
+  function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(function () { scheduled = false; apply(); }); }
+  new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true});
+  apply();
+})();
