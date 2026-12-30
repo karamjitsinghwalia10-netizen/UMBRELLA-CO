@@ -173,3 +173,27 @@
   new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true});
   apply();
 })();
+
+(function () {
+  'use strict';
+  function apply() {
+    if (location.pathname.indexOf('/product/') !== 0) return;
+    var label = Array.prototype.slice.call(document.querySelectorAll('main *')).filter(function (el) { return el.children.length === 0 && /^(front|back) view$/i.test(el.textContent.trim()); })[0];
+    if (!label) return;
+    var frame = label.parentElement; var img = frame && frame.querySelector('img');
+    if (!frame || !img) return;
+    function thumbs() { return Array.prototype.slice.call(document.querySelectorAll('main button')).filter(function (b) { return b.querySelector('img') && !frame.contains(b) && !b.closest('a'); }); }
+    function sync() { var t = frame.querySelector('.umbrella-front-back'); if (!t) return; var back = /back/i.test(label.textContent); t.children[0].setAttribute('aria-pressed', String(!back)); t.children[1].setAttribute('aria-pressed', String(back)); t.children[1].disabled = thumbs().length < 2; }
+    if (!img.dataset.umbrellaTransition2) { img.dataset.umbrellaTransition2 = '1'; new MutationObserver(function () { if (img.animate) img.animate([{opacity:.2,transform:'translateX(26px) scale(1.015)'},{opacity:1,transform:'translateX(0) scale(1)'}], {duration:480,easing:'cubic-bezier(.22,1,.36,1)'}); sync(); }).observe(img, {attributes:true,attributeFilter:['src']}); }
+    if (!frame.querySelector('.umbrella-front-back')) {
+      var toggle = document.createElement('div'); toggle.className = 'umbrella-front-back'; toggle.setAttribute('role','group'); toggle.setAttribute('aria-label','Front or back view');
+      ['FRONT','BACK'].forEach(function (name, index) { var b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', String(index === 0)); b.addEventListener('click', function () { var list = thumbs(); if (list[index]) list[index].click(); }); toggle.appendChild(b); });
+      frame.appendChild(toggle);
+    }
+    sync();
+  }
+  var scheduled = false;
+  function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(function () { scheduled = false; apply(); }); }
+  new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true});
+  apply();
+})();
