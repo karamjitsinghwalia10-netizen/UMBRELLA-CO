@@ -197,3 +197,49 @@
   new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true});
   apply();
 })();
+
+/* Ginfluencer, Winning, Audaciously: back first, then front. */
+(function () {
+  'use strict';
+  var slugs = ['im-a-ginfluencer-unisex-graphic-tee','winning-is-my-protocol-unisex-graphic-tee','audaciously-sophisticated-unisex-hoodie'];
+  window.__umbrellaBackFirst = window.__umbrellaBackFirst || {};
+  function apply() {
+    var slug = location.pathname.replace('/product/','');
+    if (slugs.indexOf(slug) === -1) return;
+    var label = Array.prototype.slice.call(document.querySelectorAll('main *')).filter(function (el) { return el.children.length === 0 && /^(front|back) view$/i.test(el.textContent.trim()); })[0];
+    if (!label) return;
+    var frame = label.parentElement;
+    var toggle = frame && frame.querySelector('.umbrella-front-back');
+    if (!frame || !toggle) return;
+    var thumbs = Array.prototype.slice.call(document.querySelectorAll('main button')).filter(function (b) { return b.querySelector('img') && !frame.contains(b) && !b.closest('a'); });
+    if (thumbs.length < 2) return;
+    if (!toggle.dataset.backFirst) {
+      toggle.dataset.backFirst = '1';
+      var frontThumb = thumbs[0], backThumb = thumbs[1];
+      if (frontThumb.parentElement === backThumb.parentElement) frontThumb.parentElement.insertBefore(backThumb, frontThumb);
+      Array.prototype.slice.call(toggle.children).forEach(function (btn) {
+        var clone = btn.cloneNode(true);
+        clone.addEventListener('click', function () { (clone.textContent.trim() === 'BACK' ? backThumb : frontThumb).click(); });
+        toggle.replaceChild(clone, btn);
+      });
+      var backBtn = Array.prototype.slice.call(toggle.children).filter(function (b) { return b.textContent.trim() === 'BACK'; })[0];
+      if (backBtn) toggle.insertBefore(backBtn, toggle.firstChild);
+      toggle.setAttribute('aria-label', 'Back or front view');
+    }
+    var isBack = /back/i.test(label.textContent);
+    Array.prototype.slice.call(toggle.children).forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String((btn.textContent.trim() === 'BACK') === isBack));
+    });
+    if (!window.__umbrellaBackFirst[slug]) {
+      window.__umbrellaBackFirst[slug] = true;
+      if (!isBack) {
+        var backButton = Array.prototype.slice.call(toggle.children).filter(function (b) { return b.textContent.trim() === 'BACK'; })[0];
+        if (backButton) backButton.click();
+      }
+    }
+  }
+  var scheduled = false;
+  function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(function () { scheduled = false; apply(); }); }
+  new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true});
+  apply();
+})();
