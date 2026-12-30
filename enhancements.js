@@ -243,3 +243,16 @@
   new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true});
   apply();
 })();
+
+setInterval(function () {
+  var slugs = ['im-a-ginfluencer-unisex-graphic-tee','winning-is-my-protocol-unisex-graphic-tee','audaciously-sophisticated-unisex-hoodie'];
+  if (slugs.indexOf(location.pathname.replace('/product/','')) === -1) return;
+  var label = Array.prototype.slice.call(document.querySelectorAll('main *')).filter(function (el) { return el.children.length === 0 && /^(front|back) view$/i.test(el.textContent.trim()); })[0];
+  var toggle = document.querySelector('.umbrella-front-back');
+  if (!label || !toggle) return;
+  var isBack = /back/i.test(label.textContent);
+  Array.prototype.slice.call(toggle.children).forEach(function (btn) {
+    var want = String((btn.textContent.trim() === 'BACK') === isBack);
+    if (btn.getAttribute('aria-pressed') !== want) btn.setAttribute('aria-pressed', want);
+  });
+}, 300);
