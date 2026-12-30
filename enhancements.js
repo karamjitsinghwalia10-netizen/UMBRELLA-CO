@@ -256,3 +256,41 @@ setInterval(function () {
     if (btn.getAttribute('aria-pressed') !== want) btn.setAttribute('aria-pressed', want);
   });
 }, 300);
+
+/* Cards also back first for Ginfluencer, Winning, Audaciously (front on hover). */
+(function () {
+  'use strict';
+  var base = 'https://dhqkizvffqbuatqkdoyt.supabase.co/storage/v1/object/public/product-images/';
+  var backs = {
+    'im-a-ginfluencer-unisex-graphic-tee': base + 'UMB-CORE-409/1797964525419-853C62FF-2580-4330-8DAB-037A010F0A5D-photo-AA6E9C10-27E7-49AA-BFD2-AD6859568E2F.jpg',
+    'winning-is-my-protocol-unisex-graphic-tee': base + 'UMB-CORE-170/1797964795642-5C24AFC5-C90A-40AE-B390-B465C459DE82-photo-8EB80BBE-DD4F-4907-A1A2-F460648ECE50.jpg',
+    'audaciously-sophisticated-unisex-hoodie': base + 'UMB-CORE-471/1797965018388-640130F8-3311-41C6-BF07-0381E965CBB5-photo-8C2F1C70-A753-413A-B376-E605539CEF54.jpg'    
+  };
+  var altToSlug = [[/GINFLUENCER/i,'im-a-ginfluencer-unisex-graphic-tee'],[/WINNING IS MY PROTOCOL/i,'winning-is-my-protocol-unisex-graphic-tee'],[/AUDACIOUSLY SOPHISTICATED/i,'audaciously-sophisticated-unisex-hoodie']];
+  function slugFor(img) {
+    var a = img.closest('a[href*="/product/"]');
+    if (a) { var m = a.getAttribute('href').match(/\/product\/([^/?#]+)/); if (m && backs[m[1]]) return m[1]; }
+    for (var i = 0; i < altToSlug.length; i++) if (altToSlug[i][0].test(img.alt || '')) return altToSlug[i][1];
+    return null;
+  }
+  function apply() {
+    document.querySelectorAll('main img').forEach(function (img) {
+      var slug = slugFor(img);
+      if (!slug) return;
+      if (location.pathname === '/product/' + slug) return;
+      var card = img.closest('a') || img.parentElement;
+      if (!img.dataset.umbrellaFrontSrc && img.src && img.src !== backs[slug]) img.dataset.umbrellaFrontSrc = img.src;
+      var hovered = card && card.matches && card.matches(':hover');
+      var want = hovered && img.dataset.umbrellaFrontSrc ? img.dataset.umbrellaFrontSrc : backs[slug];
+      if (img.src !== want) { img.removeAttribute('srcset'); img.src = want; }
+      img.dataset.umbrellaBackFirstCard = slug;
+    });
+  }
+  var scheduled = false;
+  function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(function () { scheduled = false; apply(); }); }
+  new MutationObserver(schedule).observe(document.documentElement, {childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+  document.addEventListener('mouseover', schedule, true);
+  document.addEventListener('mouseout', schedule, true);
+  setInterval(apply, 600);
+  apply();
+})();
